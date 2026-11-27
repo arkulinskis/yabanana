@@ -4,7 +4,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import EditorTemplate
-from ... import router, state, yb
+from ... import lifetime, router, state, yb
 from ...Items.SectionEditor import SectionEditor
 
 BPL = [(0.5, "bpl_half"), (1, "bpl_one"), (2, "bpl_two")]
@@ -397,6 +397,8 @@ class Editor(EditorTemplate):
     # ---------------------------------------------------------------- the bar's buttons
     @handle("perform_button", "click")
     def perform_button_click(self, **event_args):
+        if not lifetime.gate("Perform while you write"):  # the Song page's Perform stays free for everyone
+            return
         self.save()
         yb.perform(dict(self.song, author=state.me()))
 

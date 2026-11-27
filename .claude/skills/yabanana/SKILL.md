@@ -142,6 +142,10 @@ specifics, learned in the conversion:
 
 ## Recipes
 
+- **Gate a new paid feature ($34 lifetime):** page handler `if not lifetime.gate("Feature name"): return`;
+  server `if not Lifetime.unlocked(user): return C.fail(Lifetime.LOCKED_MESSAGE)`; show prices or locks only when
+  `lifetime.gate_on()`. Add it to PAID in server_code/lifetime_config.py and the README. The shared Lifetime files
+  come from APP_MAKER/template-forms (tools/lifetime_rollout.py): never edit them here.
 - **New page:** `Pages/X` (template with `<anvil-form layout="Yabanana.Layouts.Shell">` + `__init__.py` taking `args`),
   register it in router.py (`PAGES`, `_form`, NAV/PUBLIC_NAV if needed), add its address to tools/ui/phone.js and
   a11y.js, its journey to flow.js.

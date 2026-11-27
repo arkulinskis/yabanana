@@ -52,6 +52,11 @@ class Admin(AdminTemplate):
         self._song_show = str(event.currentTarget.getAttribute("data-show"))
         self._songs()
 
+    @handle("lifetime_button", "click")
+    def lifetime_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], role="app-dialog", large=True)
+
     @handle("song_search_box", "pressed_enter")
     def song_search_box_pressed_enter(self, **event_args):
         self._songs()

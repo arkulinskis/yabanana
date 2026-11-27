@@ -68,6 +68,19 @@ Google, or a confirmed email. Or tick `is_admin` on a user in the Data Tables):
 - **Feedback inbox, Users, Demo data** (8 writers, 6 listeners, 16 original songs with upvotes, reviews and promotions, plus
   four entries for the first week of the Weekly Bar Challenge, with writers' questions and reviews that point at a line).
 
+## Lifetime access ($34)
+
+One payment unlocks the paid extra for good. **Off until the App Secret `stripe_secret_key` is set**: until then
+everything is free and nothing about prices shows. Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
+- **Free:** Writing, the 12 beats and helpers, the Stage, listening, upvotes, reviews, remixes, the challenge,
+  and Perform on every song page. Listeners and voters never see a price.
+- **Paid:** **Perform while you write** (the Studio editor's Perform button, `Pages/Editor` `perform_button_click`).
+  Page-only: Perform plays in the browser, so there is no server work to check.
+- Buy: Profile -> Lifetime access (shown once the key is set). Admin -> Lifetime sales ($34): capture, cancel,
+  refund, give free, or switch the gate off. Code: `server_code/Lifetime.py`, `server_code/lifetime_config.py`, `client_code/lifetime.py`,
+  `client_code/Dialogs/LifetimeOffer`, `client_code/Dialogs/LifetimeSales` (shared files from APP_MAKER/template-forms).
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/yabanana`.

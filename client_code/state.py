@@ -26,6 +26,8 @@ def me():
 
 def set_me(value):
     _state["me"] = value or None
+    from . import lifetime
+    lifetime.reset()   # signed in or out: ask the server again whether lifetime access is on
 
 
 def is_admin():
