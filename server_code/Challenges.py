@@ -369,6 +369,9 @@ def start_challenge_song(scene=None):
     key = week_key()
     have = my_entry(me, key)
     if have:
+        s = C.row_by_id(app_tables.songs, have["song_id"])
+        if s is not None and s["status"] == S.BIN:  # it was in the bin: taking the challenge again brings it back
+            s.update(status="draft", updated=C.now())
         return C.ok(song_id=have["song_id"], existing=True)
     if C.rate_limited("create_song", 30, 3600):
         return C.fail("That's a lot of new songs in one hour. Finish one first?")

@@ -5,6 +5,7 @@ Visibility: a published song that isn't hidden is public. Drafts and hidden song
 (and admins). Never return emails: authors are {id, name, scene}.
 """
 import random
+import re
 from collections import Counter
 import datetime as dt
 
@@ -15,6 +16,7 @@ import anvil.tables.query as q
 
 from . import common as C
 from . import DemoData
+from . import Merge
 
 SCENES = ("rap", "poetry", "pop")
 # Beat keys (web/pages/_beats.html defines the sound) -> default tempo. Any beat works in any scene.
@@ -32,6 +34,10 @@ CRITERIA = {"rap": ["Flow", "Wordplay", "Punch"], "poetry": ["Rhythm", "Imagery"
             "pop": ["Hook", "Story", "Singability"]}
 PROMOS_PER_WEEK = 3
 WEEK = dt.timedelta(days=7)
+BIN = "trash"  # songs.status of a deleted song: kept BIN_DAYS for its owner only, then gone for good
+BIN_DAYS = 30
+SEC_MAX, SONG_MAX, SECS_MAX = 3000, 12000, 24
+SEC_ID = re.compile(r"^[a-z0-9]{1,16}$")
 
 
 # ----------------------------------------------------------------------------------------------- helpers
@@ -53,7 +59,35 @@ def is_public(r):
 
 
 def can_see(r, me):
-    return r is not None and (is_public(r) or (me is not None and (r["owner"] == me or C.is_admin(me))))
+    if r is None or r["status"] == BIN:
+        return False
+    return is_public(r) or (me is not None and (can_write(r, me) or C.is_admin(me)))
+
+
+# ---- the people of a song: its owner, and co-writers (Together.py; table song_writers, songs.co = "has some")
+def writer_rows(r):
+    """Everyone invited in, also people who left (their lines keep their name)."""
+    t = C.table("song_writers") if C.col(r, "co", False) else None
+    return [w for w in t.search(song=r) if w["user"] is not None] if t is not None else []
+
+
+def can_write(r, me):
+    """May this person open and change the song in the studio?"""
+    return me is not None and (r["owner"] == me or any(w["user"] == me and not w["left"] for w in writer_rows(r)))
+
+
+def wrote(r, me):
+    """Is this (also) their song? They can't upvote, review or promote it, also after leaving."""
+    return me is not None and (r["owner"] == me or any(w["user"] == me for w in writer_rows(r)))
+
+
+def co_authors(r):
+    """The names next to the owner's: co-writers, and people who left but still have lines in the song."""
+    rows = writer_rows(r)
+    if not rows:
+        return []
+    ids = {i for s in (r["sections"] or []) for b in (s.get("by") or []) for i in b.split("+")}
+    return [author(w["user"]) for w in rows if w["user"] != r["owner"] and (not w["left"] or w["user"].get_id() in ids)]
 
 
 def public_songs(scene=None):
@@ -86,13 +120,14 @@ def song_dict(r, me, upvoted=None, full=False, boosts=None):
          "updated": C.iso(r["updated"]), "published": C.iso(r["published"]), "author": author(r["owner"]),
          "upvotes": r["upvotes"] or 0, "upvoted": bool(upvoted and r.get_id() in upvoted), "mine": mine,
          "review_count": r["review_count"] or 0, "rating": r["rating"], "featured": bool(r["featured"]),
-         "hidden": bool(r["hidden"]), "demo": bool(r["is_demo"]), "ask": C.col(r, "ask", ""),
+         "with": co_authors(r), "hidden": bool(r["hidden"]), "demo": bool(r["is_demo"]), "ask": C.col(r, "ask", ""),
          "remix_of": ({"id": remix.get_id(), "title": remix["title"], "author": author(remix["owner"])}
                       if remix is not None and can_see(remix, me) else None)}
     if boosts is not None:
         d["boosts"] = boosts.get(r.get_id(), 0)
     if full:
         d["sections"] = [{"kind": s.get("kind") or "Verse", "text": s.get("text") or ""} for s in sections]
+        d["rev"] = C.col(r, "rev", 0)
     return d
 
 
@@ -117,8 +152,8 @@ def recount(song):
 
 
 def delete_children(song):
-    entries = C.table("challenge_entries")
-    for t in (app_tables.upvotes, app_tables.reviews, app_tables.promotions, app_tables.reports, entries):
+    extra = [C.table(n) for n in ("challenge_entries", "song_writers", "song_versions")]
+    for t in [app_tables.upvotes, app_tables.reviews, app_tables.promotions, app_tables.reports] + extra:
         if t is None:
             continue
         for row in t.search(song=song):
@@ -147,12 +182,14 @@ def get_stage(scene=None):
     spot.sort(key=lambda r: (bool(r["featured"]), boosts.get(r.get_id(), 0), C.iso(latest.get(r.get_id())) or ""), reverse=True)
     fresh = sorted(pool, key=lambda r: r["published"] or r["created"], reverse=True)[:6]
     writers = {r["owner"].get_id() for r in pool if r["owner"] is not None}
+    from . import Follows
     from . import Challenges
     weeks = Challenges.weeks_by_song()
     return {"songs": Challenges.tag([song_dict(r, me, up) for r in random.sample(rows, min(12, len(rows)))], weeks),
             "spotlight": Challenges.tag([song_dict(r, me, up, boosts=boosts) for r in spot[:8]], weeks),
             "fresh": [song_dict(r, me, up) for r in fresh],
             "lonely": Challenges.tag([song_dict(r, me, up) for r in lonely_songs(pool, me)], weeks),
+            "following": [song_dict(r, me, up) for r in Follows.songs(me, pool)],
             "counts": {"songs": len(pool), "writers": len(writers),
                        "upvotes": sum((r["upvotes"] or 0) for r in pool)},
             "promos_left": promos_left(me),
@@ -164,7 +201,7 @@ def lonely_songs(pool, me):
     14 days first (give to get), then the newest."""
     cut = C.now() - ACTIVE_REVIEWER
     givers = {v["author"].get_id() for v in app_tables.reviews.search(created=q.greater_than(cut)) if v["author"] is not None}
-    rows = [r for r in pool if not (r["review_count"] or 0) and (me is None or r["owner"] != me)]
+    rows = [r for r in pool if not (r["review_count"] or 0) and not wrote(r, me)]
     rows.sort(key=lambda r: (r["owner"] is not None and r["owner"].get_id() in givers, C.iso(r["published"] or r["created"]) or ""),
               reverse=True)
     return rows[:LONELY]
@@ -196,14 +233,14 @@ def get_song(song_id):
         return C.fail("This song isn't here. It may be a draft, or it was removed.")
     up = my_upvoted(me)
     revs = sorted(app_tables.reviews.search(song=r), key=lambda v: v["created"], reverse=True)
-    mine = me is not None and r["owner"] == me
+    mine = wrote(r, me)
     my_review = next((v for v in revs if me is not None and v["author"] == me), None)
     boosts = boosts_by_song()
     promoted = me is not None and len(app_tables.promotions.search(song=r, user=me, created=q.greater_than(C.now() - WEEK))) > 0
     more = [x for x in public_songs() if x["owner"] == r["owner"] and x != r][:4]
     favs = Counter(v["fav_line"] for v in revs if v["fav_line"])
     from . import Challenges
-    return C.ok(song=song_dict(r, me, up, full=True, boosts=boosts), criteria=CRITERIA.get(r["scene"], CRITERIA["rap"]),
+    return C.ok(song=song_dict(r, me, up, full=True, boosts=boosts), can_edit=can_write(r, me), criteria=CRITERIA.get(r["scene"], CRITERIA["rap"]),
                 fav_counts=dict(favs), challenge=Challenges.song_info(r),
                 reviews=[review_dict(v, me) for v in revs],
                 my_review=review_dict(my_review, me) if my_review else None,
@@ -216,28 +253,59 @@ def get_song(song_id):
 
 
 # ----------------------------------------------------------------------------------------------- the studio
-def clean_sections(sections):
+def clean_sections(sections, cut=True):
+    """cut=False: a merge's base, which only gets compared (two writers together can go a little over the limits)."""
     out, total = [], 0
-    for s in (sections if isinstance(sections, list) else [])[:24]:
+    for s in (sections if isinstance(sections, list) else [])[:SECS_MAX if cut else 99]:
         if not isinstance(s, dict):
             continue
         kind = s.get("kind") if s.get("kind") in KINDS else "Verse"
-        text = C.text(s.get("text"), 3000, multiline=True)
+        text = C.text(s.get("text"), SEC_MAX if cut else 99999, multiline=True)
         total += len(text)
-        if total > 12000:
+        if cut and total > SONG_MAX:
             break
         out.append({"kind": kind, "text": text})
+        if isinstance(s.get("id"), str) and SEC_ID.match(s["id"]):
+            out[-1]["id"] = s["id"]
     return out
+
+
+def too_long(sections):
+    """clean_sections cuts what doesn't fit. Say so instead of cutting someone's words without a word."""
+    secs = [s for s in (sections if isinstance(sections, list) else []) if isinstance(s, dict)]
+    sizes = [len(str(s.get("text") or "")) for s in secs]
+    if len(secs) > SECS_MAX:
+        return "A song can have %d sections. This one has %d." % (SECS_MAX, len(secs))
+    if sizes and max(sizes) > SEC_MAX:
+        return "One section is %d characters long; the most is %d. Split it in two and it will save." % (max(sizes), SEC_MAX)
+    if sum(sizes) > SONG_MAX:
+        return "This song is %d characters long; the most is %d. Continue in a second song." % (sum(sizes), SONG_MAX)
+    return ""
 
 
 @anvil.server.callable(require_user=True)
 def my_songs():
     me = C.require_user()
-    rows = sorted(app_tables.songs.search(owner=me), key=lambda r: r["updated"] or r["created"], reverse=True)
+    mine, binned = [], []
+    for r in list(app_tables.songs.search(owner=me)):
+        (binned if r["status"] == BIN else mine).append(r)
+    t = C.table("song_writers")
+    if t is not None:
+        mine += [w["song"] for w in t.search(user=me, left=False) if w["song"] is not None and w["song"]["status"] != BIN]
+    rows = sorted(mine, key=lambda r: r["updated"] or r["created"], reverse=True)
     up = my_upvoted(me)
+    now, bin_ = C.now(), []
+    for r in binned:
+        left = BIN_DAYS - (now - C.aware(r["updated"] or r["created"])).days
+        if left <= 0:
+            delete_children(r)
+            r.delete()
+        else:
+            bin_.append({"id": r.get_id(), "title": r["title"] or "Untitled", "scene": r["scene"] or "rap", "days": left,
+                         "lines": len(lines_of(r["sections"]))})
     from . import Challenges
     songs = Challenges.tag([song_dict(r, me, up) for r in rows])
-    return {"songs": songs, "challenge": Challenges.summary(me), "totals": {"published": len([s for s in songs if s["status"] == "published"]),
+    return {"songs": songs, "bin": bin_, "challenge": Challenges.summary(me), "totals": {"published": len([s for s in songs if s["status"] == "published"]),
                                        "drafts": len([s for s in songs if s["status"] != "published"]),
                                        "upvotes": sum(s["upvotes"] for s in songs),
                                        "reviews": sum(s["review_count"] for s in songs)}}
@@ -259,26 +327,27 @@ def create_song(scene="rap", title=None, sections=None):
 
 @anvil.server.callable(require_user=True)
 def get_draft(song_id):
-    """The studio's copy of a song: owner only."""
+    """The studio's copy of a song: its owner and co-writers only."""
     me = C.require_user()
     r = C.row_by_id(app_tables.songs, song_id)
-    if r is None or r["owner"] != me:
+    if r is not None and r["owner"] == me and r["status"] == BIN:
+        return C.fail("This song is in the bin. Bring it back from the bottom of your notebook.")
+    if r is None or r["status"] == BIN or not can_write(r, me):
         return C.fail("You can only edit your own songs.")
-    from . import Challenges
+    from . import Challenges, Together
     d = song_dict(r, me, my_upvoted(me), full=True)
+    d["sections"] = Merge.with_ids(r["sections"])
+    d["together"] = Together.info(r, me)
     d["challenge"] = Challenges.draft_info(r)
     return C.ok(song=d)
 
 
-@anvil.server.callable(require_user=True)
-def save_song(song_id, data):
-    me = C.require_user()
-    r = C.row_by_id(app_tables.songs, song_id)
-    if r is None or r["owner"] != me:
-        return C.fail("You can only edit your own songs.")
-    if not isinstance(data, dict):
-        return C.fail("Nothing to save.")
-    ch = {"updated": C.now()}
+FIELDS = ("title", "scene", "mood", "beat", "bpm", "bars_per_line")
+
+
+def _changes(data):
+    """The checked columns from what the browser sent (only the fields it sent)."""
+    ch = {}
     if "title" in data:
         ch["title"] = C.text(data["title"], 80) or "Untitled"
     if data.get("scene") in SCENES:
@@ -294,21 +363,74 @@ def save_song(song_id, data):
             pass
     if "bars_per_line" in data:
         ch["bars_per_line"] = 2 if data["bars_per_line"] == 2 else (0.5 if data["bars_per_line"] == 0.5 else 1)
+    return ch
+
+
+def desk(r):
+    """What an open editor needs to catch up: the words, the settings, the revision."""
+    d = {k: r[k] for k in FIELDS}
+    d.update(sections=Merge.with_ids(r["sections"]), rev=C.col(r, "rev", 0), ask=C.col(r, "ask", ""), status=r["status"])
+    return d
+
+
+@tables.in_transaction
+def _store(song_id, me, ch, mine, base):
+    """Read, merge and write in one transaction, so two saves at the same moment can't overwrite each other.
+    Returns an error text or {desk, clashes, before, cut}."""
+    r = app_tables.songs.get_by_id(song_id)
+    if r is None or r["status"] == BIN:
+        return "This song was deleted. Your words are still on this screen: copy them if you need them."
+    before, clashes = Merge.with_ids(r["sections"]), 0
+    if mine is not None:
+        mine = mine or [{"kind": "Verse", "text": ""}]
+        mine = Merge.with_ids(mine)
+        new, clashes = Merge.merge_sections(before if base is None else Merge.with_ids(base), mine, before, me.get_id())
+        new = new or [{"id": "s0", "kind": "Verse", "text": "", "by": [""]}]
+        if r["status"] == "published" and len(lines_of(new)) < 2:
+            return "A published song needs at least two lines. Unpublish it first to clear it."
+        ch["sections"] = new
+    r.update(updated=C.now(), **ch)
+    C.set_col(r, "rev", (C.col(r, "rev", 0) or 0) + 1)
+    return {"desk": desk(r), "clashes": clashes, "before": before}
+
+
+@anvil.server.callable(require_user=True)
+def save_song(song_id, data, base=None):
+    """Save from the studio. data = the fields that changed; base = the sections as this browser last got them from the
+    server: words saved meanwhile by a co-writer (or your other device) are merged in line by line (Merge.py), and the
+    reply's `desk` is the song as it is now stored."""
+    me = C.require_user()
+    r = C.row_by_id(app_tables.songs, song_id)
+    if r is None or not can_write(r, me):
+        return C.fail("You can only edit your own songs.")
+    if not isinstance(data, dict):
+        return C.fail("Nothing to save.")
+    mine = None
     if "sections" in data:
-        ch["sections"] = clean_sections(data["sections"]) or [{"kind": "Verse", "text": ""}]
-    if r["status"] == "published" and "sections" in ch and len(lines_of(ch["sections"])) < 2:
-        return C.fail("A published song needs at least two lines. Unpublish it first to clear it.")
-    r.update(**ch)
+        problem = too_long(data["sections"])
+        if problem:
+            return C.fail(problem)
+        mine = clean_sections(data["sections"])
+    done = _store(song_id, me, _changes(data), mine, clean_sections(base, cut=False) if isinstance(base, list) else None)
+    if isinstance(done, str):
+        return C.fail(done)
+    r = app_tables.songs.get_by_id(song_id)
     if "ask" in data:  # its own statement: the column may not exist live until the schema change is accepted
         C.set_col(r, "ask", C.text(data["ask"], ASK_MAX))
-    return C.ok(saved=C.iso(ch["updated"]))
+        done["desk"]["ask"] = C.col(r, "ask", "")
+    if mine is not None:
+        from . import Drafts
+        Drafts.after_save(r, me, done["before"])
+    return C.ok(saved=C.iso(r["updated"]), desk=done["desk"], clashes=done["clashes"])
 
 
 @anvil.server.callable(require_user=True)
 def set_published(song_id, flag):
     me = C.require_user()
     r = C.row_by_id(app_tables.songs, song_id)
-    if r is None or r["owner"] != me:
+    if r is not None and r["owner"] != me and can_write(r, me):
+        return C.fail("Only %s can share this song or take it down." % C.name_of(r["owner"]))
+    if r is None or r["owner"] != me or r["status"] == BIN:
         return C.fail("You can only publish your own songs.")
     if flag:
         if len(lines_of(r["sections"])) < 2:
@@ -316,13 +438,55 @@ def set_published(song_id, flag):
         if (r["title"] or "Untitled") == "Untitled":
             return C.fail("Give your song a title before you share it.")
         r.update(status="published", published=r["published"] or C.now())
+        from . import Drafts
+        Drafts.keep(r, me, "shared")
     else:
         r["status"] = "draft"
     return C.ok(status=r["status"])
 
 
 @anvil.server.callable(require_user=True)
+def trash_song(song_id):
+    """Your own song goes in the bin: off the Stage at once, back with restore_song for BIN_DAYS days."""
+    me = C.require_user()
+    r = C.row_by_id(app_tables.songs, song_id)
+    if r is None or r["owner"] != me:
+        return C.fail("You can only delete your own songs.")
+    r.update(status=BIN, updated=C.now())
+    return C.ok(days=BIN_DAYS)
+
+
+@anvil.server.callable(require_user=True)
+def restore_song(song_id):
+    me = C.require_user()
+    r = C.row_by_id(app_tables.songs, song_id)
+    if r is None or r["owner"] != me or r["status"] != BIN:
+        return C.fail("That song isn't in your bin any more.")
+    r.update(status="draft", updated=C.now())
+    return C.ok()
+
+
+@anvil.server.callable(require_user=True)
+def export_songs():
+    """Everything in your notebook as one text file (never locked: they are your words)."""
+    me = C.require_user()
+    rows = [r for r in app_tables.songs.search(owner=me) if r["status"] != BIN]
+    t = C.table("song_writers")
+    rows += [w["song"] for w in t.search(user=me, left=False) if w["song"] is not None and w["song"]["status"] != BIN] if t is not None else []
+    out = ["Yabanana notebook of %s" % C.name_of(me), "Saved %s UTC, %d songs" % (C.now().strftime("%Y-%m-%d %H:%M"), len(rows))]
+    for r in sorted(rows, key=lambda r: C.iso(r["created"]) or ""):
+        names = [C.name_of(r["owner"])] + [a["name"] for a in co_authors(r)]
+        out += ["", "=" * 60, r["title"] or "Untitled", "by " + " & ".join(names),
+                "started %s, last changed %s, %s" % ((C.iso(r["created"]) or "")[:10], (C.iso(r["updated"]) or "")[:10],
+                                                     "on the Stage" if is_public(r) else "draft")]
+        for s in r["sections"] or []:
+            out += ["", "[%s]" % (s.get("kind") or "Verse"), s.get("text") or ""]
+    return C.ok(text="\n".join(out) + "\n", songs=len(rows))
+
+
+@anvil.server.callable(require_user=True)
 def delete_song(song_id):
+    """For good: from your bin, or by an admin."""
     me = C.require_user()
     r = C.row_by_id(app_tables.songs, song_id)
     if r is None:
@@ -339,13 +503,15 @@ def remix_song(song_id):
     """Copy a public song into your studio as a draft, credited to the original."""
     me = C.require_user()
     src = C.row_by_id(app_tables.songs, song_id)
-    if src is None or not (is_public(src) or src["owner"] == me):
+    if src is None or not (is_public(src) or (src["owner"] == me and src["status"] != BIN)):
         return C.fail("That song can't be remixed.")
     if C.rate_limited("create_song", 30, 3600):
         return C.fail("That's a lot of new songs in one hour. Finish one first?")
     r = app_tables.songs.add_row(owner=me, title=C.text((src["title"] or "Untitled") + " (remix)", 80), scene=src["scene"],
                                  mood=src["mood"] or "", beat=src["beat"], bpm=src["bpm"], bars_per_line=src["bars_per_line"] or 1,
-                                 sections=[dict(s) for s in (src["sections"] or [])], status="draft", created=C.now(),
+                                 sections=[{"kind": s.get("kind") or "Verse", "text": s.get("text") or "", "id": "s%d" % n,
+                                            "by": ["" if src["owner"] == me else "src"] * len((s.get("text") or "").split("\n"))}
+                                           for n, s in enumerate(src["sections"] or [])], status="draft", created=C.now(),
                                  updated=C.now(), published=None, upvotes=0, review_count=0, rating=None, featured=False,
                                  hidden=False, remix_of=src, is_demo=False)
     return C.ok(song=song_dict(r, me, set(), full=True))
@@ -387,14 +553,17 @@ def get_writer(user_id):
     if u is None or u["enabled"] is False and not u["is_demo"]:
         return C.fail("We couldn't find that writer.")
     up = my_upvoted(me)
-    rows = sorted([r for r in app_tables.songs.search(owner=u) if is_public(r)],
+    t = C.table("song_writers")
+    also = [w["song"] for w in t.search(user=u) if w["song"] is not None and w["song"]["owner"] != u] if t is not None else []
+    also = [r for r in also if any(a["id"] == u.get_id() for a in co_authors(r))]
+    rows = sorted([r for r in list(app_tables.songs.search(owner=u)) + also if is_public(r)],
                   key=lambda r: r["published"] or r["created"], reverse=True)
-    from . import Challenges
+    from . import Challenges, Follows
     songs = Challenges.tag([song_dict(r, me, up) for r in rows])
     reviews_given = len(app_tables.reviews.search(author=u))
     return C.ok(writer={"id": u.get_id(), "name": C.name_of(u), "scene": u["scene"] or "", "bio": u["bio"] or "",
                         "joined": C.iso(u["signed_up"]), "me": me is not None and u == me},
-                challenges=Challenges.writer_stats(u), songs=songs, totals={"songs": len(songs), "upvotes": sum(s["upvotes"] for s in songs),
+                follow=Follows.state(u, me), challenges=Challenges.writer_stats(u), songs=songs, totals={"songs": len(songs), "upvotes": sum(s["upvotes"] for s in songs),
                                      "reviews_given": reviews_given,
                                      "bunch": len(app_tables.upvotes.search(user=u))})
 
@@ -458,5 +627,7 @@ def my_activity(since=None):
                 continue
             events.append({"kind": "remix", "who": author(x["owner"]), "song": song,
                            "remix": {"id": x.get_id(), "title": x["title"] or "Untitled"}, "when": C.iso(x["published"])})
+    from . import Follows
+    events += Follows.events(me, t)
     events.sort(key=lambda e: e["when"] or "", reverse=True)
     return {"events": events[:ACTIVITY_MAX], "now": C.iso(now), "since": C.iso(t)}

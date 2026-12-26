@@ -30,6 +30,11 @@ def iso(v):
     return v
 
 
+def aware(v):
+    """A datetime with its timezone (Anvil gives one; the local App Server sometimes doesn't)."""
+    return v.replace(tzinfo=dt.timezone.utc) if v is not None and v.tzinfo is None else v
+
+
 def fail(message):
     return {"ok": False, "error": message}
 

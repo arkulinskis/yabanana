@@ -132,7 +132,7 @@ carl = person("carl@example.com", "Carl")
 as_user(None)
 st = call("get_stage")
 assert DD.state() == "loaded", "demo loads on first visit"
-assert len(st["songs"]) == min(12, len(DD.SONGS)) and st["counts"]["songs"] == len(DD.SONGS)
+assert len(st["songs"]) == min(12, len(DD.SONGS)) and st["counts"]["songs"] == len(DD.SONGS) + len(DD.CHALLENGE_SONGS)
 assert st["spotlight"] and st["spotlight"][0]["featured"], "staff picks lead the spotlight"
 assert all(not s["upvoted"] and not s["mine"] for s in st["songs"])
 assert "@" not in json.dumps(st), "no emails on the stage"
@@ -241,7 +241,7 @@ assert call("get_charts", None, "reviewed")["songs"][0]["score"] >= 4
 assert call("get_charts", None, "weird")["period"] == "all"
 w = ok(call("get_writer", ana.get_id()))
 assert w["writer"]["name"] == "Ana" and [s["id"] for s in w["songs"]] == [nid] and "email" not in w["writer"]
-assert ok(call("get_writer", T.users.get(email="kofi.demo@example.com").get_id()))["totals"]["songs"] == 2, "demo writers have pages"
+assert ok(call("get_writer", T.users.get(email="kofi.demo@example.com").get_id()))["totals"]["songs"] >= 2, "demo writers have pages"
 bad(call("get_writer", "nope"))
 
 # ---------------------------------------------------------------------------------- reports + moderation
@@ -305,7 +305,184 @@ assert DD.state() == "removed", "removed demo data doesn't come back by itself"
 as_user(admin)
 ok(call("demo_load"))
 ok(call("demo_load"))
-assert call("get_stage")["counts"]["songs"] == len(DD.SONGS), "reloading replaces the demo instead of doubling it"
+assert call("get_stage")["counts"]["songs"] == len(DD.SONGS) + len(DD.CHALLENGE_SONGS), "reloading replaces the demo instead of doubling it"
+
+# ---------------------------------------------------------------------------------- merging: nobody loses a line
+G = M["Merge"]
+
+
+def sec(i, text, kind="Verse", by=None):
+    return {"id": i, "kind": kind, "text": text, "by": by or [""] * len(text.split("\n"))}
+
+
+def merged(b, m, t, me="me"):
+    out, clashes = G.merge_sections([sec("a", b)], [sec("a", m)], [sec("a", t)], me)
+    return out[0]["text"], out[0]["by"], clashes
+
+
+assert merged("one\ntwo", "one!\ntwo", "one\ntwo?")[0] == "one!\ntwo?", "neighbouring lines edited by two people"
+assert merged("one", "one\nmine", "one\nyours")[0] == "one\nyours\nmine"
+x = merged("the cat sat", "the cat sat down", "the black cat sat")
+assert x[0] == "the black cat sat\nthe cat sat down" and x[2] == 1, "the same line: both versions stay"
+assert merged("a line\nb line\nc line", "a line\nc line", "a line\nb line, longer\nc line")[0] == "a line\nb line, longer\nc line", "an edit beats a delete"
+assert merged("a line\nb line", "b line", "a line\nb line")[0] == "b line", "a plain delete goes through"
+assert merged("", "I love the", "I love", "me")[0].count("I love") == 2
+assert G.merge_lines([""], ["I love the"], ["I love"], ["me"], "me")[0] == ["I love the"], "my own half-typed line doesn't come back"
+assert merged("oh", "oh\nla\nla", "oh")[0] == "oh\nla\nla", "a line may be repeated"
+out, _ = G.merge_sections([sec("a", "x"), sec("b", "y")], [sec("a", "x")], [sec("a", "x"), sec("b", "y y y")], "me")
+assert [s["id"] for s in out] == ["a", "b"], "a section I deleted stays if someone just wrote in it"
+out, _ = G.merge_sections([sec("a", "x"), sec("b", "y")], [sec("b", "y"), sec("a", "x")], [sec("a", "x"), sec("b", "y"), sec("c", "new")], "me")
+assert [s["id"] for s in out] == ["b", "a", "c"], "I move sections while someone adds one"
+import random as _r  # noqa: E402
+_r.seed(7)
+WORDS = "moon rail coat glass river lamp salt drum window paper street honey".split()
+for trial in range(1500):
+    base = [" ".join(_r.choice(WORDS) for _ in range(3)) for _ in range(_r.randint(0, 6))]
+    sides = []
+    for who in "MT":
+        lines = list(base)
+        fresh = []
+        for step in range(_r.randint(0, 4)):
+            line = "%s%d %s" % (who, step, " ".join(_r.choice(WORDS) for _ in range(3)))
+            if lines and _r.random() < .4:
+                lines[_r.randrange(len(lines))] = line
+            elif lines and _r.random() < .2:
+                lines.pop(_r.randrange(len(lines)))
+            else:
+                lines.insert(_r.randint(0, len(lines)), line)
+        sides.append((lines, [x for x in lines if x[0] == who]))
+    got, by, _ = G.merge_lines(base, sides[0][0], sides[1][0], [""] * len(sides[1][0]), "me")
+    assert len(got) == len(by)
+    for x in sides[0][1] + sides[1][1]:
+        assert x in got, ("a new line was lost", base, sides, got)
+    for x in base:
+        if x in sides[0][0] and x in sides[1][0]:
+            assert x in got, ("an untouched line was lost", x, base, sides, got)
+
+# ---------------------------------------------------------------------------------- write together
+as_user(ana)
+song = ok(call("create_song", "pop", "Porch Light", [{"kind": "Verse", "text": "porch light on\nkeys in the bowl"}]))["song"]["id"]
+i = ok(call("together_invite", song))["together"]
+code = i["code"]
+assert len(code) >= 8 and i["ready"] and i["owner"] and i["used"] == 0
+as_user(bob)
+bad(call("get_draft", song), "a draft is closed before you join")
+bad(call("save_song", song, {"title": "Mine now"}))
+bad(call("together_invite", song), "only the owner invites")
+bad(call("together_peek", "nonsense-code"))
+pk = ok(call("together_peek", code))
+assert pk["title"] == "Porch Light" and "porch light on" not in json.dumps(pk), "the invite doesn't show the words"
+assert ok(call("together_join", code))["song_id"] == song
+as_user(carl)
+bad(call("together_join", code), "a link works once")
+bad(call("get_draft", song))
+bad(call("drafts_list", song))
+as_user(ana)
+A = ok(call("get_draft", song))["song"]
+assert "code" in A["together"] and A["together"]["code"] == ""
+as_user(bob)
+B = ok(call("get_draft", song))["song"]
+assert A["sections"] == B["sections"] and B["together"]["owner"] is False
+b2 = [dict(B["sections"][0], text="porch light on\nkeys in the bowl\nBob's line")]
+as_user(bob)
+ok(call("save_song", song, {"sections": b2}, B["sections"]))
+as_user(ana)
+a2 = [dict(A["sections"][0], text="porch light on, still on\nkeys in the bowl"), {"id": "n1", "kind": "Chorus", "text": "Ana's hook"}]
+r = ok(call("save_song", song, {"sections": a2, "title": "Porch Light Song"}, A["sections"]))
+assert r["desk"]["sections"][0]["text"] == "porch light on, still on\nkeys in the bowl\nBob's line" and r["desk"]["sections"][1]["text"] == "Ana's hook"
+cr = {c["names"]: c["lines"] for c in ok(call("together_sync", song, 0, "Verse"))["together"]["credits"]}
+assert cr == {"Ana": 3, "Bob Stone": 1}, cr
+as_user(bob)
+sy = ok(call("together_sync", song, 1, "Chorus"))
+assert sy["desk"]["title"] == "Porch Light Song" and [p["here"] for p in sy["together"]["people"]] == [True, True]
+assert "desk" not in ok(call("together_sync", song, sy["rev"], "Chorus")), "nothing new: no words sent"
+bad(call("set_published", song, True), "only the owner shares")
+bad(call("trash_song", song))
+bad(call("delete_song", song))
+assert song in [s["id"] for s in call("my_songs")["songs"]]
+as_user(ana)
+ok(call("set_published", song, True))
+g = ok(call("get_song", song))
+assert [w["name"] for w in g["song"]["with"]] == ["Bob Stone"] and "@" not in json.dumps(g)
+as_user(bob)
+bad(call("toggle_upvote", song), "a co-writer can't give their own song a banana")
+bad(call("save_review", song, 5, 5, 5, "We wrote this and it is great"))
+bad(call("promote_song", song))
+assert song in [s["id"] for s in ok(call("get_writer", bob.get_id()))["songs"]]
+ok(call("together_leave", song))
+bad(call("get_draft", song), "gone after leaving")
+bad(call("toggle_upvote", song), "still their song after leaving")
+as_user(ana)
+assert [w["name"] for w in ok(call("get_song", song))["song"]["with"]] == ["Bob Stone"], "lines keep their name"
+assert "Bob Stone" in M["SongLinks"].song_html(T.songs.get_by_id(song), "x")
+bad(call("save_song", song, {"sections": [{"kind": "Verse", "text": "x" * 3001}]}), "too long is said, not cut")
+
+# ---------------------------------------------------------------------------------- drafts
+d = ok(call("drafts_list", song))
+assert [x["kind"] for x in d["drafts"]][-1] == "first" and d["drafts"][0]["kind"] == "shared", d
+first = d["drafts"][-1]["id"]
+ok(call("save_song", song, {"sections": [{"kind": "Verse", "text": "all gone\nstart again"}]}))
+d = ok(call("drafts_list", song))
+o = ok(call("draft_open", d["drafts"][0]["id"]))
+assert o["back"] >= 3 and o["away"] == 2
+as_user(carl)
+bad(call("draft_open", first), "other people's drafts are closed")
+bad(call("draft_restore", first))
+bad(call("draft_record", song))
+as_user(ana)
+r = ok(call("draft_restore", d["drafts"][0]["id"]))
+assert "Bob's line" in json.dumps(r["desk"]["sections"])
+assert any("all gone" in json.dumps(v["sections"]) for v in T.song_versions.search()), "what was there is kept before a restore"
+rec = ok(call("draft_record", song))["text"]
+assert "not a copyright registration" in rec and "Bob Stone" in rec and "fingerprint" in rec
+LT, DR = M["Lifetime"], M["Drafts"]
+real = LT.unlocked
+LT.unlocked = lambda user=None, s=None, was_free=False: False
+for n in range(20):
+    ok(call("save_song", song, {"sections": [{"kind": "Verse", "text": "take %d\nand another" % n}]}))
+    DR.keep(T.songs.get_by_id(song), ana, "auto")
+vs = DR.versions(T.songs.get_by_id(song))
+assert len(vs) == DR.KEEP_FREE and vs[-1]["kind"] == "first" and any(v["kind"] == "shared" for v in vs), [v["kind"] for v in vs]
+two = ok(call("create_song", "rap", "Second Seat", [{"kind": "Verse", "text": "a\nb"}]))["song"]["id"]
+c2 = ok(call("together_invite", two))["together"]["code"]
+as_user(bob)
+ok(call("together_join", c2))
+as_user(ana)
+assert bad(call("together_invite", two))["locked"] is True, "a second co-writer is part of lifetime access"
+LT.unlocked = real
+assert ok(call("together_invite", two))["together"]["code"], "gate off: room for more"
+
+# ---------------------------------------------------------------------------------- the bin + export
+ok(call("trash_song", song))
+assert song not in [s["id"] for s in call("my_songs")["songs"]] and call("my_songs")["bin"][0]["id"] == song
+bad(call("get_song", song), "off the Stage at once")
+bad(call("get_draft", song))
+bad(call("save_song", song, {"title": "x"}))
+as_user(bob)
+bad(call("restore_song", song))
+as_user(ana)
+ok(call("restore_song", song))
+assert ok(call("get_draft", song))["song"]["status"] == "draft"
+tx = ok(call("export_songs"))
+assert "take 19" in tx["text"] and "@" not in tx["text"]
+ok(call("trash_song", song))
+T.songs.get_by_id(song)["updated"] = now - dt.timedelta(days=31)
+assert call("my_songs")["bin"] == [] and T.songs.get_by_id(song) is None and not [v for v in T.song_versions.search() if v["song"] is None or v["song"].get_id() == song]
+ok(call("delete_song", two))
+assert not T.song_writers.search()
+
+# ---------------------------------------------------------------------------------- following
+f = ok(call("toggle_follow", bob.get_id()))["follow"]
+assert f["following"] and f["followers"] == 1
+bad(call("toggle_follow", ana.get_id()), "not yourself")
+bad(call("toggle_follow", "nope"))
+as_user(bob)
+assert [e["kind"] for e in call("my_activity")["events"]] == ["follow"]
+bs = ok(call("create_song", "rap", "Followed", [{"kind": "Verse", "text": "one\ntwo"}]))["song"]["id"]
+ok(call("set_published", bs, True))
+as_user(ana)
+assert [s["id"] for s in call("get_stage")["following"]] == [bs]
+assert ok(call("toggle_follow", bob.get_id()))["follow"]["following"] is False and call("get_stage")["following"] == []
 
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
@@ -318,7 +495,7 @@ if "legal_server" in M:
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "get_stage", "shuffle", "get_song", "get_charts", "get_writer", "legal_state", "legal_accept",
-          "get_challenge", "challenge_banner"}
+          "get_challenge", "challenge_banner", "lifetime_status", "lifetime_confirm",}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

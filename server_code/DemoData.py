@@ -278,6 +278,9 @@ def remove(remember=True):
             for r in getattr(app_tables, t).search(**{col: u}):
                 touched.append(r["song"])
                 r.delete()
+        f = C.table("follows")
+        for r in (list(f.search(writer=u)) + list(f.search(follower=u)) if f is not None else []):
+            r.delete()
         for s in app_tables.songs.search(owner=u):
             Songs.delete_children(s)
             s.delete()

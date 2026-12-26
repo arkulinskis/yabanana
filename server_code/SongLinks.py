@@ -75,6 +75,8 @@ def song_html(r, slug):
     o = site()
     title = r["title"] or "Untitled"
     name = C.name_of(r["owner"]) if r["owner"] is not None else "A former writer"
+    names = [name] + [a["name"] for a in S.co_authors(r)]
+    name = " & ".join(names)
     lines = S.lines_of(r["sections"])
     desc = " / ".join(lines[:2]) or "A song on Yabanana"
     if len(desc) > 200:
@@ -84,7 +86,7 @@ def song_html(r, slug):
     image = o + "/_/theme/og-image.png"
     head_title = "%s by %s" % (title, name)
     ld = {"@context": "https://schema.org", "@type": "MusicComposition", "name": title, "url": url,
-          "lyricist": {"@type": "Person", "name": name}, "inLanguage": "en",
+          "lyricist": [{"@type": "Person", "name": n} for n in names], "inLanguage": "en",
           "lyrics": {"@type": "CreativeWork", "text": "\n".join(lines)},
           "isPartOf": {"@type": "WebSite", "name": "Yabanana", "url": o + "/"}}
     if r["published"] is not None:

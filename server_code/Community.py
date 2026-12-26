@@ -26,7 +26,7 @@ def toggle_upvote(song_id):
     r = public_song(song_id)
     if r is None:
         return C.fail("This song isn't available any more.")
-    if r["owner"] == me:
+    if S.wrote(r, me):
         return C.fail("You can't upvote your own song. (We're sure it's great.)")
     have = app_tables.upvotes.get(user=me, song=r)
     if have is not None:
@@ -57,7 +57,7 @@ def save_review(song_id, r1, r2, r3, text, fav_line=None, rework_line=None):
     r = public_song(song_id)
     if r is None:
         return C.fail("This song isn't available any more.")
-    if r["owner"] == me:
+    if S.wrote(r, me):
         return C.fail("You can't review your own song.")
     scores = [_score(x) for x in (r1, r2, r3)]
     if None in scores:
@@ -107,7 +107,7 @@ def promote_song(song_id):
     r = public_song(song_id)
     if r is None:
         return C.fail("This song isn't available any more.")
-    if r["owner"] == me:
+    if S.wrote(r, me):
         return C.fail("You can't promote your own song. Share its link instead!")
     cut = C.now() - S.WEEK
     if len(app_tables.promotions.search(song=r, user=me, created=q.greater_than(cut))):
@@ -124,7 +124,7 @@ def report_song(song_id, reason, note=None):
     r = C.row_by_id(app_tables.songs, song_id)
     if r is None or not S.is_public(r):
         return C.fail("This song isn't available any more.")
-    if r["owner"] == me:
+    if S.wrote(r, me):
         return C.fail("That's your own song.")
     if reason not in REPORT_REASONS:
         return C.fail("Pick a reason.")
