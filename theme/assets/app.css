@@ -1556,3 +1556,5 @@ a.anvil-role-cg-week-link { font: 800 1.05rem/1.25 var(--font-display); }
 a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { padding-block: 0 !important; }
 .sd-bar .anvil-role-btn > button { min-height: 38px; padding: 7px 13px; font-size: .9rem; }
 .sd-bar { gap: 8px; }
+.sd-bar .anvil-role-btn, .sd-bar .anvil-role-btn > button { margin: 0; }
+@media (max-width: 720px) { .sd-ctl { gap: 6px 12px; } .sd-ctl .anvil-component { margin-block: 0; } }

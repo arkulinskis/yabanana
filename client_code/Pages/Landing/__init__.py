@@ -16,7 +16,7 @@ EXAMPLES = {
     "rap": ("boombap", 90, "Rent is due, the kettle is singing in the kitchen\nSame three chords and a neighbour who is itching\n"
                            "to knock on the wall, but the wall keeps the time\nso I nod at the plaster and I hand it a rhyme"),
     "poetry": ("iambic", 96, "The lamp went out. I kept your chair in place\nand set the clock to run a minute slow,\n"
-                             "so every night still had a little space\nbetween the dark and where I let you go"),
+                             "so all night long there'd be a little space\nbetween the dark and where I let you go"),
     "pop": ("fourfloor", 120, "Left my coat on your side of the door\nnow I dance in the cold and I want it more\n"
                               "keep the coat, keep the coat\nI got summer in my throat"),
 }

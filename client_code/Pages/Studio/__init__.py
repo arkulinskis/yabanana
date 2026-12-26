@@ -28,7 +28,7 @@ class Studio(StudioTemplate):
         self.songs_panel.items = d["songs"]
         self.songs_panel.visible = bool(d["songs"])
         self.empty.visible = not d["songs"]
-        self.export_button.visible = bool(d["songs"])
+        self.export_part.visible = bool(d["songs"])
         self.bin_part.visible = bool(d["bin"])
         self.bin_title.text = "Bin (%d)" % len(d["bin"])
         self.bin_panel.items = d["bin"]
