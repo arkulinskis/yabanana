@@ -37,6 +37,7 @@ class Editor(EditorTemplate):
         self.song = {}
         self._dirty = self._saving = False
         self._save_t = self._preview_t = self._check_t = self._sync_t = self._machine_t = None
+        self._written = []  # the sections with who wrote each line (`by`), as the server last had them
         self._base, self._meta = [], {}  # the words and settings as the server last had them
         self._shown = self._retrying = False
         self._gone = False  # removed from the song (or it was deleted) while the desk was open
@@ -55,6 +56,7 @@ class Editor(EditorTemplate):
         state.control(self.ask_box).setAttribute("maxlength", str(ASK_MAX))
         state.set_control_attr(self.ask_box, "aria-label", "Ask your reviewers (optional)")
         self.dom_nodes["bpm"].addEventListener("input", anvil.js.report_exceptions(self._bpm_input))
+        self.dom_nodes["written_box"].addEventListener("toggle", anvil.js.report_exceptions(self._draw_written))
         self.dom_nodes["preview_box"].addEventListener("toggle", anvil.js.report_exceptions(self._preview_toggle))
         self.sections_panel.add_event_handler("x-sec", self._section_event)
         r = anvil.server.call("get_draft", self.song_id)
@@ -64,6 +66,7 @@ class Editor(EditorTemplate):
             return
         self.desk.visible, self.missing.visible = True, False
         self.song = r["song"]
+        self._written = self.song.get("sections") or []
         self.song["sections"] = [self._sec(x) for x in self.song.get("sections") or []] or [
             {"id": "s0", "kind": "Verse", "text": ""}]
         self.song["bpm"] = self.song.get("bpm") or yb.beat(self.song["beat"])["bpm"]
@@ -314,6 +317,8 @@ class Editor(EditorTemplate):
         r = json.loads(str(window.YB.together.rebase(json.dumps(base), json.dumps(self.song["sections"]),
                                                      json.dumps(desk["sections"]))))
         self._base = [self._sec(x) for x in desk["sections"]]
+        self._written = desk["sections"]
+        self._draw_written()
         self.song["rev"] = desk.get("rev") or 0
         redraw = False
         for k in FIELDS:
@@ -419,8 +424,34 @@ class Editor(EditorTemplate):
             else:
                 self.here_text.text = "%s isn't here right now. Your lines will be waiting." % others[0]["name"].split(" ")[0]
             self.here_part.classes["on"] = bool(here)
+        self._draw_written()
         if self._dlg is not None:
             self._dlg.show_info(t)
+
+    def _draw_written(self, *args):
+        """Who wrote each line, from the saved words: there as soon as a second writer is, drawn while it's open."""
+        people = (self.song.get("together") or {}).get("people") or []
+        ids = {i for x in self._written for b in x.get("by") or [] for i in b.split("+")}
+        self.written_part.visible = bool(people) and (len(people) > 1 or any(ids))
+        if not self.written_part.visible or not getattr(self.dom_nodes["written_box"], "open"):
+            return
+        owner = next((p["id"] for p in people if p["owner"]), "")
+        names = {p["id"]: "You" if p.get("me") else p["name"] for p in people}
+        names["src"] = "The original song"
+        colour = {p["id"]: 1 + i % 4 for i, p in enumerate(people)}
+        rows, last = [], None
+        for x in self._written:
+            lines = x["text"].split("\n")
+            by = (list(x.get("by") or []) + [""] * len(lines))[:len(lines)]
+            for text, b in zip(lines, by):
+                if text.strip():
+                    who = [i or owner for i in b.split("+")]
+                    label = " & ".join(names.get(i, "A former writer") for i in who)
+                    rows.append({"names": label, "text": text, "n": colour.get(who[0], 0) if len(who) == 1 else 0,
+                                 "first": label != last})
+                    last = label
+        if rows != self.written_panel.items:
+            self.written_panel.items = rows
 
     def _sync_soon(self, ms=None):
         if self._sync_t is not None:

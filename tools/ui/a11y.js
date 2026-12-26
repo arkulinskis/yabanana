@@ -114,13 +114,29 @@
     const box = $('.au-card input[type=checkbox]'); if (box && !box.checked) box.click();
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash === '#home' && window.UI_READY, 'signed in', 30000);
+    // a toast that is fading out measures as low contrast
+    await until(() => !$('[data-notify=container], .anvil-notification'), 'the toast to go');
     for (const h of MEMBER) await scan(h);
-    await page('#studio/new', () => $$('.sd-pick button').length === 3);
+    await page('#studio/new', () => $$('.sd-pick button[data-new]').length === 3);
     $('.sd-pick button[data-new="pop"]').click();
     await until(() => /^#studio\/./.test(location.hash) && location.hash !== '#studio/new' && window.UI_READY && $$('.sd-sec').length, 'editor', 40000);
     await scan(location.hash, () => $$('.sd-sec').length);
     ok($$('.sd-sec textarea').every((t) => t.getAttribute('aria-label')) && $$('.sd-sec select').every((s) => s.getAttribute('aria-label')),
       'editor: every lyrics box and section picker has a name');
+    // the editor's dialogs
+    type($('.sd-sec textarea'), 'I left the porch light on for you\nand the moths held a meeting about it');
+    await until(() => /^Saved/.test($('.sd-save').textContent.trim()), 'saved');
+    for (const name of ['Write together', 'Drafts', 'Record a take']) {
+      $$('.sd-bar .anvil-role-btn button').find((b) => b.textContent.trim() === name).click();
+      const dlg = () => $$('.dlg-h, .modal h2').find(vis);
+      await until(dlg, name);
+      await sleep(700);
+      for (const theme of ['light', 'dark']) { window.UI.setTheme(theme); await sleep(700); await axeRun('dialog ' + name + ' ' + theme); }
+      window.UI.setTheme('auto');
+      Array.from(dlg().closest('.ui').querySelectorAll('button')).filter(vis).find((b) => /^(Done|Close|Cancel)$/.test(b.textContent.trim())).click();
+      await until(() => !dlg(), name + ' closed');
+      await sleep(500);
+    }
     await scan(songHash, () => $('.sg-form'));
     log.push(bad.length ? 'PROBLEMS: ' + bad.join(' | ') : 'PASSED');
     return { ok: !bad.length, log: log };

@@ -21,6 +21,7 @@
           <anvil-component type="Button" name="publish_button" prop:text="Share to the stage" prop:role='["btn", "btn-primary", "ic-banana"]'></anvil-component>
           <anvil-component type="Button" name="delete_button" prop:text="Delete song" prop:role='["btn", "btn-ghost", "btn-icon", "ic-trash"]'></anvil-component>
         </div>
+        <h1 class="yb-sr">Your song</h1>
         <anvil-component type="TextBox" name="title_box" prop:placeholder="Untitled" prop:role='["sd-title"]'></anvil-component>
         <p class="small muted sd-remix" anvil:name="remix_part">Remix of <anvil-component type="Link" name="remix_link" prop:role='["by-link"]'></anvil-component> <anvil-component type="Label" name="remix_by" prop:role='["inline"]'></anvil-component></p>
 
@@ -85,6 +86,12 @@
               <anvil-component type="TextBox" name="ask_box" prop:placeholder="e.g. Does the hook land? Is the second verse too long?"></anvil-component>
               <anvil-component type="Label" name="ask_hint" prop:role='["fine-print"]'></anvil-component>
             </label>
+            <div anvil:name="written_part">
+              <details class="sd-preview sd-written" anvil:dom-node="written_box">
+                <summary>Who wrote each line</summary>
+                <anvil-component type="RepeatingPanel" name="written_panel" prop:item_template="Yabanana.Items.LineRow" prop:role='["ln-list"]'></anvil-component>
+              </details>
+            </div>
             <details class="sd-preview" anvil:dom-node="preview_box">
               <summary>Rhyme map preview</summary>
               <div class="sd-preview-in"><anvil-component type="Yabanana.Components.Lyrics" name="preview"></anvil-component></div>

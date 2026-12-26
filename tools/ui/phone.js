@@ -46,7 +46,7 @@
     for (const h of ['#home', '#studio', '#studio/new', '#bunch', '#profile', song]) await check(h);
     // a song in the editor, with the helper sheet opened
     location.hash = '#studio/new';
-    await until(() => window.UI_READY && $$('.sd-pick button').length === 3, 'new song');
+    await until(() => window.UI_READY && $$('.sd-pick button[data-new]').length === 3, 'new song');
     $('.sd-pick button[data-new="poetry"]').click();
     await until(() => /^#studio\/./.test(location.hash) && location.hash !== '#studio/new' && window.UI_READY && $$('.sd-sec').length, 'editor', 40000);
     await check(location.hash, () => $$('.sd-sec').length);
@@ -55,6 +55,11 @@
     else {
       fab.click();
       await sleep(600);
+      type($('.sd-help .yb-help-q input'), 'too');
+      $('.sd-help .yb-help-q button').click();
+      await sleep(900);
+      const hp = $('.sd-help').getBoundingClientRect(), hb = $('.sd-help .yb-help-body').getBoundingClientRect();
+      if (hb.bottom > hp.bottom + 1) bad.push('editor: the rhyme list runs out of the helper sheet (' + Math.round(hb.bottom - hp.bottom) + ')');
       const sheet = $('.sd-help').getBoundingClientRect();
       if (!(sheet.top < innerHeight * 0.6 && sheet.width <= innerWidth + 1)) bad.push('editor: the helper sheet does not slide up (' + Math.round(sheet.top) + ')');
       else log.push('ok   editor: the Helpers sheet slides up');

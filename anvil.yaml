@@ -763,7 +763,7 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="gncbgnf" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=61947aa013">
-    <link rel="stylesheet" href="_/theme/app.css?v=58f3888e96">
+    <link rel="stylesheet" href="_/theme/app.css?v=0e77e374f6">
     <script src="_/theme/app-kit.js?v=5b8ce27382"></script>
     <!-- the JavaScript engines: beat synth + player, rhyme dictionary + helper panel, lyrics drawing, Perform mode, lyric cards -->
     <script src="_/theme/yb-beats.js?v=1ffeb8f908"></script>

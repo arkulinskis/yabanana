@@ -1558,3 +1558,21 @@ a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { pad
 .sd-bar { gap: 8px; }
 .sd-bar .anvil-role-btn, .sd-bar .anvil-role-btn > button { margin: 0; }
 @media (max-width: 720px) { .sd-ctl { gap: 6px 12px; } .sd-ctl .anvil-component { margin-block: 0; } }
+
+/* the editor's helper: a long list of rhymes scrolls inside the panel instead of running over the footer */
+.sd-help .yb-help-body { max-height: calc(100vh - var(--header-h) - 175px); }
+@media (max-width: 960px) { .sd-help .yb-help-body { max-height: calc(66vh - 195px); } }
+/* read out by screen readers, not shown */
+.yb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the editor: who wrote each line (Items/LineRow). The name is always there in words, the colour only helps. */
+.anvil-role-ln-list { margin: 10px 0 0; }
+.ln-row { position: relative; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 3px 0 3px 12px; border-left: 5px solid var(--c-faint); }
+.ln-row.first { margin-top: 10px; }
+.ln-row.w1 { border-left-color: var(--s-rap); }
+.ln-row.w2 { border-left-color: var(--s-poetry); }
+.ln-row.w3 { border-left-color: var(--s-pop); }
+.ln-row.w4 { border-left-color: var(--c-good); }
+.anvil-role-ln-who { font-size: .875rem; font-weight: 700; color: var(--c-muted); overflow-wrap: anywhere; }
+.ln-row:not(.first) .anvil-role-ln-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.anvil-role-ln-text { grid-column: 2; font-family: var(--font-lyric); font-size: 1.1rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .ln-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .anvil-role-ln-text { grid-column: 1; } }

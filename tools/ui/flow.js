@@ -133,14 +133,14 @@
     const tick = $('.au-card input[type=checkbox]');
     if (tick && !tick.checked) tick.click();
     await click('.anvil-role-btn-block button', 'Create account');
-    await until(() => location.hash === '#studio' && window.UI_READY && $('.sd-totals'), 'back on the Studio', 40000);
+    await until(() => location.hash === '#studio' && window.UI_READY && $('.nb-head'), 'back on the Studio', 40000);
     ok(true, 'sign-up: signed in and sent on to the Studio');
     ok($('.anvil-role-avatar button') && /FT/.test(txt($('.anvil-role-avatar button'))), 'header: account button with initials');
     ok(byText('.ui-nav a', 'Bunch') && vis($('.yb-newbtn')), 'header: the member menu and the Write button');
     ok(/notebook is empty/.test(txt($('.ui-empty'))), 'studio: the empty notebook');
 
     // ---------------------------------------------------------------- a song from scratch
-    await page('#studio/new', () => $$('.sd-pick button').length === 3);
+    await page('#studio/new', () => $$('.sd-pick button[data-new]').length === 3);
     $('.sd-pick button[data-new="rap"]').click();
     await until(() => /^#studio\/./.test(location.hash) && location.hash !== '#studio/new' && window.UI_READY && $$('.sd-sec').length === 2, 'the editor', 40000);
     const songHash = location.hash, songId = decodeURIComponent(songHash.split('/')[1]);
@@ -153,6 +153,8 @@
     ok(/aim 10/.test(txt($('.sd-flow'))), 'editor: the flow strip counts syllables against the beat');
     await until(() => $$('.sd-help .yb-word').length > 3, 'helper rhymes for the word at the cursor', 30000);
     ok(/eat/.test($('.sd-help .yb-help-q input').value), 'editor: the helper follows the cursor (rhymes for "' + $('.sd-help .yb-help-q input').value + '")');
+    const hp = $('.sd-help').getBoundingClientRect(), hb = $('.sd-help .yb-help-body').getBoundingClientRect();
+    ok(hb.bottom <= hp.bottom + 1, 'editor: a long rhyme list stays inside the helper panel');
     const rhyme = $$('.sd-help .yb-word').find(vis);
     const rw = rhyme.getAttribute('data-ins');
     rhyme.click();
@@ -193,9 +195,12 @@
     await click('.sd-ctl .ui-seg button', 'Pop');
     await until(() => $$('.sd-sec.sc-pop').length === 2, 'pop scene');
     ok(true, 'editor: the scene switch recolours the sections');
-    $('.sd-preview summary').click();
+    $('.sd-preview:not(.sd-written) summary').click();
     await until(() => $('.sd-preview .yb-lyrics .lt'), 'rhyme map preview');
     ok(true, 'editor: the rhyme map preview');
+    // the machine has its own play button; hide it to get the plain one
+    await click('.anvil-role-btn button', 'Hide the machine');
+    await until(() => vis($('.sd-ctl .anvil-role-btn-icon button')), 'the plain play button');
     $('.sd-ctl .anvil-role-btn-icon button').click();
     await until(() => window.YB.player.playing && window.YB.player.owner === 'studio', 'studio play');
     $('.sd-ctl .anvil-role-btn-icon button').click();
@@ -280,7 +285,7 @@
     await page(songHash, () => $$('.sd-sec').length);
     await click('.sd-bar .anvil-role-ic-trash button');
     await confirmWith('Delete');
-    await until(() => location.hash === '#studio' && window.UI_READY && $('.sd-totals'), 'back in the studio');
+    await until(() => location.hash === '#studio' && window.UI_READY && $('.nb-head'), 'back in the studio');
     ok(/notebook is empty/.test(txt($('.ui-empty'))), 'editor: Delete removes the song');
     await click('.anvil-role-avatar button');
     await click('.ui-menu .ui-seg button', 'Dark');
