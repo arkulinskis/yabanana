@@ -19,6 +19,7 @@ PAGES = {
     "home": (None, "The Stage"),
     "song": (None, "Song"),
     "studio": ("user", "Studio"),
+    "join": ("user", "Write together"),
     "charts": (None, "Charts"),
     "challenge": (None, "Weekly challenge"),
     "bunch": ("user", "Your Bunch"),
@@ -55,6 +56,9 @@ def _form(name, args):
             return StudioNew
         from .Pages.Editor import Editor
         return Editor
+    if name == "join":
+        from .Pages.Join import Join
+        return Join
     if name == "charts":
         from .Pages.Charts import Charts
         return Charts

@@ -22,12 +22,17 @@
             <div class="wr-nums">
               <div><anvil-component type="Label" name="n_songs" prop:role='["wr-num"]'></anvil-component><span>songs on stage</span></div>
               <div><anvil-component type="Label" name="n_upvotes" prop:role='["wr-num"]'></anvil-component><span>bananas received</span></div>
+              <div anvil:name="followers_part"><anvil-component type="Label" name="n_followers" prop:role='["wr-num"]'></anvil-component><anvil-component type="Label" name="followers_word" prop:role='["wr-word"]'></anvil-component></div>
               <div><anvil-component type="Label" name="n_reviews" prop:role='["wr-num"]'></anvil-component><span>reviews written</span></div>
               <div><anvil-component type="Label" name="n_bunch" prop:role='["wr-num"]'></anvil-component><span>songs in their Bunch</span></div>
             </div>
             <div class="wr-meter" anvil:name="meter">
               <i class="wr-bar"><em anvil:name="meter_fill"></em></i>
               <anvil-component type="Label" name="meter_text" prop:role='["fine-print"]'></anvil-component>
+            </div>
+            <div class="ui-row wr-mine" anvil:name="follow_part">
+              <anvil-component type="Button" name="follow_button" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+              <anvil-component type="Label" name="follow_note" prop:role='["fine-print"]'></anvil-component>
             </div>
             <div class="ui-row wr-mine" anvil:name="mine">
               <a class="ui-btn sm" href="#profile"><i class="ic ic-edit"></i>Edit profile</a>

@@ -19,6 +19,9 @@ class StudioNew(StudioNewTemplate):
         mine = (state.me() or {}).get("scene") or ""
         for scene, el in (("rap", self.pick_rap), ("poetry", self.pick_poetry), ("pop", self.pick_pop)):
             el.classes["mine"] = scene == mine
+        self.brought = (state.store_get("frontLines") or "").strip()  # written on the landing page's machine
+        self.brought_part.visible = bool(self.brought)
+        self.brought_text.text = self.brought
         self.chal = None
         try:
             self.chal = anvil.server.call_s("challenge_banner")
@@ -58,13 +61,22 @@ class StudioNew(StudioNewTemplate):
         if entry.get("song_id"):
             router.go("studio", entry["song_id"])
 
+    @handle("drop_button", "click")
+    def drop_button_click(self, **event_args):
+        self.brought = ""
+        state.store_set("frontLines", None)
+        self.brought_part.visible = False
+
     def pick_click(self, event):
         button = event.currentTarget  # (the browser clears event.currentTarget once the server call starts waiting)
         scene = str(button.getAttribute("data-new"))
         button.disabled = True
         try:
-            r = state.call("create_song", scene, None, SAMPLE[scene])
+            sections = [dict(x) for x in SAMPLE[scene]]
+            sections[0]["text"] = self.brought
+            r = state.call("create_song", scene, None, sections)
         finally:
             button.disabled = False
         if r:
+            state.store_set("frontLines", None)
             router.open_replacing("studio", r["song"]["id"])

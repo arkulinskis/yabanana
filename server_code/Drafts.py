@@ -12,6 +12,7 @@ The date is supporting evidence of when words were saved here. It is not a copyr
 """
 import datetime as dt
 import hashlib
+import json
 
 import anvil.server
 from anvil.tables import app_tables
@@ -43,7 +44,7 @@ def fingerprint(title, sections):
 def versions(r):
     """Newest first."""
     t = table()
-    return sorted(t.search(song=r), key=lambda v: C.aware(v["created"]), reverse=True) if t is not None else []
+    return sorted(t.search(song=r), key=lambda v: (C.aware(v["created"]), json.loads(v.get_id())), reverse=True) if t is not None else []
 
 
 def limit(r):
@@ -171,6 +172,8 @@ def draft_keep(song_id, name=""):
 @tables.in_transaction
 def _bring_back(song_id, sections, title):
     r = app_tables.songs.get_by_id(song_id)
+    if r is None:
+        return None
     if r["status"] == "published" and len(S.lines_of(sections)) < 2:
         return None
     r.update(sections=Merge.with_ids(sections), title=title, updated=C.now())

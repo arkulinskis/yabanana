@@ -1,0 +1,35 @@
+---
+custom_component: true
+properties:
+  - name: owner
+    type: string
+    default_value: machine
+    description: Tells two players of the same beat apart (as in Beat chip)
+  - name: hint
+    type: string
+    default_value: ""
+    description: A line under the machine when nothing is playing (for example that it shows a made-up verse)
+events:
+  - name: pick
+    description: A pad was clicked
+    parameters:
+      - name: word
+toolbox_item:
+  title: Verse machine
+  group: Yabanana
+help_text: |
+  The lyrics as a drum machine (theme/assets/yb-nd.js YB.machine): one pad per syllable, rhymes joined by cables, played
+  by the beat. draw(sections, scene, beat, bpm, bpl, target) shows a song; focus_line(n) turns to the page with that line.
+---
+<div class="vm-box">
+  <div class="vm-stage" anvil:dom-node="stage" aria-hidden="true"></div>
+  <div class="vm-bar">
+    <anvil-component type="Button" name="play_button" prop:text="Play the verse" prop:role='["btn", "btn-sm", "btn-primary", "ic-play"]'></anvil-component>
+    <span class="vm-pager" anvil:name="pager">
+      <anvil-component type="Button" name="prev_button" prop:text="Earlier lines" prop:role='["btn", "btn-sm", "btn-icon", "ic-back"]'></anvil-component>
+      <anvil-component type="Label" name="page_label" prop:role='["inline", "vm-page"]'></anvil-component>
+      <anvil-component type="Button" name="next_button" prop:text="Later lines" prop:role='["btn", "btn-sm", "btn-icon", "ic-arrow"]'></anvil-component>
+    </span>
+    <anvil-component type="Label" name="read_label" prop:role='["vm-read"]'></anvil-component>
+  </div>
+</div>

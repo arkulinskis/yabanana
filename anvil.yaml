@@ -763,13 +763,16 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="gncbgnf" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=61947aa013">
-    <link rel="stylesheet" href="_/theme/app.css?v=c8c2eaf9c1">
+    <link rel="stylesheet" href="_/theme/app.css?v=eb15ddf30f">
     <script src="_/theme/app-kit.js?v=5b8ce27382"></script>
     <!-- the JavaScript engines: beat synth + player, rhyme dictionary + helper panel, lyrics drawing, Perform mode, lyric cards -->
-    <script src="_/theme/yb-beats.js?v=0ba6a47727"></script>
+    <script src="_/theme/yb-beats.js?v=1ffeb8f908"></script>
     <script src="_/theme/yb-words.js?v=760494cab5"></script>
     <script src="_/theme/yb-shared.js?v=c2b5971366"></script>
     <script src="_/theme/yb-perform.js?v=3d9eeba91d"></script>
+    <script defer src="_/theme/yb-nd.js?v=b525689e50"></script>
+    <script src="_/theme/yb-together.js?v=2712a050d8"></script>
+    <script src="_/theme/yb-takes.js?v=504f44ee85"></script>
     <script src="_/theme/yb-card.js?v=b6d299bacd"></script>
 package_name: Yabanana
 runtime_options:

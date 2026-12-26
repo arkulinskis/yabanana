@@ -23,7 +23,7 @@
             <div class="sg-by">
               <anvil-component type="Yabanana.Components.Avatar" name="avatar"></anvil-component>
               <div>
-                <b><anvil-component type="Link" name="writer_link" prop:role='["by-link"]'></anvil-component></b>
+                <b><anvil-component type="Link" name="writer_link" prop:role='["by-link"]'></anvil-component> <anvil-component type="Label" name="with_names" prop:role='["inline"]'></anvil-component></b>
                 <div class="muted sg-when">
                   <anvil-component type="Label" name="when" prop:role='["inline"]'></anvil-component>
                   <span anvil:name="remix_part"> · remix of <anvil-component type="Link" name="remix_link" prop:role='["by-link"]'></anvil-component> <anvil-component type="Label" name="remix_by" prop:role='["inline"]'></anvil-component></span>
@@ -47,8 +47,11 @@
           <div class="sg-paper">
             <div class="sg-paper-top">
               <anvil-component type="Yabanana.Components.BeatChip" name="chip" prop:owner="song"></anvil-component>
+              <span class="grow"></span>
+              <anvil-component type="Button" name="machine_button" prop:text="Verse machine" prop:role='["btn", "btn-sm", "ic-grid"]'></anvil-component>
               <anvil-component type="CheckBox" name="scheme_box" prop:text="Rhyme map" prop:role='["small-check"]'></anvil-component>
             </div>
+            <div class="sg-machine" anvil:name="machine_part"><anvil-component type="Yabanana.Components.Machine" name="machine" prop:owner="song" prop:hint="Every pad is a syllable of this song. Cables join the rhymes."></anvil-component></div>
             <anvil-component type="Yabanana.Components.Lyrics" name="lyrics"></anvil-component>
           </div>
 

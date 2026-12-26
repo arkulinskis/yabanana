@@ -12,7 +12,7 @@ GREET = ["What are we writing today?", "The beat is warming up.", "Fresh page, f
 
 class Stage(StageTemplate):
     """#home, #home/<scene>: the Stage, open to everyone. This week's challenge banner, random songs (Shuffle),
-    "Waiting for a first review" (unreviewed songs, never your own, with a Be the first review chip), the Spotlight
+    the newest songs of writers you follow, "Waiting for a first review" (unreviewed songs, never your own, with a Be the first review chip), the Spotlight
     (staff picks + songs members promoted this week), fresh drops, counts. Upvotes need an account (visitors get the
     Join nudge)."""
 
@@ -35,6 +35,8 @@ class Stage(StageTemplate):
         d = state.call("get_stage", self.scene or None)
         self.chal.data = d.get("challenge")
         self._songs(d["songs"])
+        self.follow_part.visible = bool(d.get("following"))
+        self.follow_panel.items = d.get("following") or []
         lonely = [dict(x, _first=True) for x in d.get("lonely") or []]
         self.lonely_part.visible = bool(lonely)
         self.lonely_panel.items = lonely

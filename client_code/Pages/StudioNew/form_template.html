@@ -5,6 +5,10 @@
         <div><h1>What are we writing?</h1>
           <p class="muted">Pick a scene: it sets the starting beat and sections. You can change everything later.</p></div>
       </div>
+      <div class="sd-brought" anvil:name="brought_part">
+        <div class="grow"><b>Your first lines come along</b><anvil-component type="Label" name="brought_text" prop:role='["sd-brought-text"]'></anvil-component></div>
+        <anvil-component type="Button" name="drop_button" prop:text="Start empty" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+      </div>
       <div class="sd-pick">
         <button type="button" class="sc-rap" data-new="rap" anvil:name="pick_rap" anvil:on-dom:click="self.pick_click">
           <span class="yb-scene sc-rap">Rap</span><b>Bars</b>

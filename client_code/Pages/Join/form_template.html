@@ -1,0 +1,27 @@
+<anvil-form layout="Yabanana.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap ui-narrow jn-page">
+      <div class="ui-empty" anvil:name="missing">
+        <i class="ic ic-link"></i>
+        <h1 class="empty-h1">This invite is closed</h1>
+        <anvil-component type="Label" name="missing_text"></anvil-component>
+        <a class="ui-btn primary" href="#studio"><i class="ic ic-pen"></i>Your notebook</a>
+      </div>
+      <div anvil:name="invite_part">
+        <div class="jn-who"><anvil-component type="Yabanana.Components.Avatar" name="avatar" prop:big="true"></anvil-component>
+          <anvil-component type="Yabanana.Components.SceneBadge" name="badge"></anvil-component></div>
+        <anvil-component type="Label" name="head" prop:role='["sg-title"]'></anvil-component>
+        <anvil-component type="Label" name="lines" prop:role='["jn-lead"]'></anvil-component>
+        <ul class="jn-list">
+          <li>You can both change the words, the beat and the title. Each line remembers who wrote it.</li>
+          <li>If the song goes on the Stage, both your pen names are on it. Only its owner can share or delete it.</li>
+          <li>You can leave any time. Lines you wrote stay in the song.</li>
+        </ul>
+        <div class="ui-row">
+          <anvil-component type="Button" name="join_button" prop:text="Write together" prop:role='["btn", "btn-primary", "btn-lg", "ic-pen"]'></anvil-component>
+          <a class="ui-btn ghost" href="#studio">No thanks</a>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -1,21 +1,12 @@
 <anvil-form layout="Yabanana.Layouts.Shell">
   <anvil-block slot="content">
     <div class="ui-wrap">
-      <div class="ui-page-head">
-        <div><h1>Your notebook</h1><p class="muted">Drafts stay private until you share them.</p></div>
+      <div class="nb-head">
+        <div>
+          <h1>Your notebook</h1>
+          <p class="nb-sum"><anvil-component type="Label" name="t_drafts" prop:role='["inline", "nb-n"]'></anvil-component> <anvil-component type="Label" name="t_drafts_word" prop:role='["inline"]'></anvil-component><span aria-hidden="true"> · </span><anvil-component type="Label" name="t_published" prop:role='["inline", "nb-n"]'></anvil-component> on stage<span aria-hidden="true"> · </span><anvil-component type="Label" name="t_upvotes" prop:role='["inline", "nb-n"]'></anvil-component> bananas<span aria-hidden="true"> · </span><anvil-component type="Label" name="t_reviews" prop:role='["inline", "nb-n"]'></anvil-component> reviews</p>
+        </div>
         <a class="ui-btn primary lg" href="#studio/new"><i class="ic ic-plus"></i>New song</a>
-      </div>
-      <anvil-component type="Yabanana.Components.ChallengeBanner" name="chal"></anvil-component>
-      <section class="ui-card sd-news" anvil:name="news_part" aria-label="What's new on your songs">
-        <h2 class="sd-news-h"><i class="ic ic-bell" aria-hidden="true"></i><anvil-component type="Label" name="news_title" prop:role='["inline"]'></anvil-component></h2>
-        <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Yabanana.Items.ActivityRow" prop:role='["sd-news-list"]'></anvil-component>
-        <anvil-component type="Label" name="news_none" prop:role='["fine-print"]'></anvil-component>
-      </section>
-      <div class="sd-totals">
-        <div class="ui-card ui-stat"><anvil-component type="Label" name="t_published" prop:role='["stat-num"]'></anvil-component><span>on stage</span></div>
-        <div class="ui-card ui-stat"><anvil-component type="Label" name="t_drafts" prop:role='["stat-num"]'></anvil-component><anvil-component type="Label" name="t_drafts_word" prop:role='["stat-word"]'></anvil-component></div>
-        <div class="ui-card ui-stat"><anvil-component type="Label" name="t_upvotes" prop:role='["stat-num"]'></anvil-component><span>bananas</span></div>
-        <div class="ui-card ui-stat"><anvil-component type="Label" name="t_reviews" prop:role='["stat-num"]'></anvil-component><span>reviews</span></div>
       </div>
       <anvil-component type="RepeatingPanel" name="songs_panel" prop:item_template="Yabanana.Items.StudioSong" prop:role='["sd-list"]'></anvil-component>
       <div class="ui-empty" anvil:name="empty">
@@ -24,6 +15,21 @@
         <p>Pick a scene and a beat, and write your first lines. Rhymes are one click away.</p>
         <a class="ui-btn primary" href="#studio/new"><i class="ic ic-plus"></i>Start your first song</a>
       </div>
+      <section class="sd-news" anvil:name="news_part" aria-label="What's new on your songs">
+        <h2 class="sd-news-h"><i class="ic ic-bell" aria-hidden="true"></i><anvil-component type="Label" name="news_title" prop:role='["inline"]'></anvil-component></h2>
+        <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Yabanana.Items.ActivityRow" prop:role='["sd-news-list"]'></anvil-component>
+        <anvil-component type="Label" name="news_none" prop:role='["fine-print"]'></anvil-component>
+      </section>
+      <div class="nb-chal"><anvil-component type="Yabanana.Components.ChallengeBanner" name="chal"></anvil-component></div>
+      <div class="nb-foot">
+        <anvil-component type="Button" name="export_button" prop:text="Download everything" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component>
+        <span class="muted small">All your songs as one text file.</span>
+      </div>
+      <details class="nb-bin" anvil:name="bin_part">
+        <summary><i class="ic ic-trash" aria-hidden="true"></i> <anvil-component type="Label" name="bin_title" prop:role='["inline"]'></anvil-component></summary>
+        <p class="muted small">Songs stay here for 30 days, then they are deleted for good.</p>
+        <anvil-component type="RepeatingPanel" name="bin_panel" prop:item_template="Yabanana.Items.BinRow" prop:role='["nb-binlist"]'></anvil-component>
+      </details>
     </div>
   </anvil-block>
 </anvil-form>

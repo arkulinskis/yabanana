@@ -1,0 +1,17 @@
+<div class="ui yb-takes">
+  <h2 class="dlg-h">Record a take</h2>
+  <div class="tk-screen" anvil:dom-node="prompt" aria-live="off"></div>
+  <div class="tk-ctl">
+    <anvil-component type="Button" name="rec_button" prop:text="Record" prop:role='["btn", "btn-primary", "btn-lg", "ic-mic"]'></anvil-component>
+    <anvil-component type="Button" name="drop_button" prop:text="Start over" prop:role='["btn", "btn-ghost"]' prop:visible="false"></anvil-component>
+    <span class="tk-level" aria-hidden="true"><em anvil:dom-node="level"></em></span>
+    <anvil-component type="Label" name="status" prop:role='["tk-status"]'></anvil-component>
+  </div>
+  <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <p class="fine"><i class="ic ic-lock" aria-hidden="true"></i> Takes stay in this browser on this device. Yabanana never receives them, so save the ones you want to keep: clearing your browser's data removes them.</p>
+  <h3 anvil:name="takes_head">Your takes</h3>
+  <anvil-component type="RepeatingPanel" name="takes_panel" prop:item_template="Yabanana.Items.TakeRow" prop:role='["tk-list"]'></anvil-component>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn"]'></anvil-component>
+  </div>
+</div>

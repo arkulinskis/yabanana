@@ -6,7 +6,7 @@ from ... import router, state
 
 class ActivityRow(ActivityRowTemplate):
     """Studio → New since your last visit: one thing that happened to one of your songs (Songs.my_activity).
-    item = {kind: review | bananas | remix, who, song {id, title}, rating, rework, n, remix {id, title}, when}."""
+    item = {kind: review | bananas | remix | follow, who, song {id, title}, rating, rework, n, remix {id, title}, when}."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -27,6 +27,13 @@ class ActivityRow(ActivityRowTemplate):
             self.icon.classes["ic-banana"] = True
             self.what.text = "%s on" % state.plural(e.get("n") or 0, "banana")
             target = song.get("id")
+        elif kind == "follow":
+            self.icon.classes["ic-user"] = True
+            self.what.text = "Following you now:"
+            self.song_link.text = who
+            router.link(self.song_link, "writer", (e.get("who") or {}).get("id"))
+            self.extra.text = state.ago(e.get("when"))
+            return
         else:
             self.icon.classes["ic-remix"] = True
             self.what.text = "%s remixed" % who

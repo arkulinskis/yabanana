@@ -20,6 +20,7 @@ class Song(SongTemplate):
         self._to_review = len(args) > 1 and args[1] == "review"  # #song/<id>/review: from "Be the first review"
         self.data = {}
         self._stop = None
+        self.machine_part.visible = False
         self.scheme_box.checked = bool(state.store_get("rhymeMap", True))
         self.reviews_panel.add_event_handler("x-changed", self._reload)
         self._load()
@@ -76,7 +77,10 @@ class Song(SongTemplate):
         # actions
         self.upvote.visible = published
         self.upvote.song = s
-        self.edit_link.visible = bool(s.get("mine"))
+        more = [x["name"] for x in s.get("with") or []]
+        self.with_names.visible = bool(more)
+        self.with_names.text = "& " + " & ".join(more)
+        self.edit_link.visible = bool(d.get("can_edit"))
         router.link(self.edit_link, "studio", s["id"])
         self.promote_button.visible = bool(d.get("can_promote"))
         self.promoted.visible = not d.get("can_promote") and bool(d.get("promoted"))
@@ -171,6 +175,16 @@ class Song(SongTemplate):
     def scheme_box_change(self, **event_args):
         state.store_set("rhymeMap", self.scheme_box.checked)
         self.lyrics.scheme = self.scheme_box.checked
+
+    @handle("machine_button", "click")
+    def machine_button_click(self, **event_args):
+        on = not self.machine_part.visible
+        self.machine_part.visible = on
+        self.machine_button.text = "Hide the machine" if on else "Verse machine"
+        state.set_control_attr(self.machine_button, "aria-expanded", "true" if on else "false")
+        if on:
+            s = self.data["song"]
+            self.machine.draw(s.get("sections"), s["scene"], s["beat"], s.get("bpm"), s.get("bars_per_line") or 1)
 
     @handle("perform_button", "click")
     def perform_button_click(self, **event_args):

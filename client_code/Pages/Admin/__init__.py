@@ -39,6 +39,11 @@ class Admin(AdminTemplate):
         self.demo_line.text = "Demo data is %s (%d demo people). Manage it in the Demo data tab." % (
             d["demo"]["state"], d["demo"]["counts"].get("users", 0))
 
+    @handle("sales_button", "click")
+    def sales_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], role="app-dialog", large=True)
+
     # ---- songs
     def _songs(self):
         d = state.call("admin_songs", (self.song_search_box.text or "").strip() or None, self._song_show)

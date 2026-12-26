@@ -415,6 +415,8 @@ def save_song(song_id, data, base=None):
     if isinstance(done, str):
         return C.fail(done)
     r = app_tables.songs.get_by_id(song_id)
+    if r is None:
+        return C.fail("This song was deleted a moment ago.")
     if "ask" in data:  # its own statement: the column may not exist live until the schema change is accepted
         C.set_col(r, "ask", C.text(data["ask"], ASK_MAX))
         done["desk"]["ask"] = C.col(r, "ask", "")
@@ -629,5 +631,5 @@ def my_activity(since=None):
                            "remix": {"id": x.get_id(), "title": x["title"] or "Untitled"}, "when": C.iso(x["published"])})
     from . import Follows
     events += Follows.events(me, t)
-    events.sort(key=lambda e: e["when"] or "", reverse=True)
+    events.sort(key=lambda e: str(e["when"] or ""), reverse=True)
     return {"events": events[:ACTIVITY_MAX], "now": C.iso(now), "since": C.iso(t)}

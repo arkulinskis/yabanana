@@ -50,6 +50,9 @@ class SongCard(SongCardTemplate):
         self.writer_link.text = self.writer_name.text = a.get("name") or "Someone"
         if a.get("id"):
             router.link(self.writer_link, "writer", a["id"])
+        more = [x["name"] for x in s.get("with") or []]
+        self.with_names.visible = bool(more)
+        self.with_names.text = "& " + " & ".join(more)
         self.when.text = state.ago(s.get("published") or s.get("updated") or s.get("created"))
         self.remix.visible = bool(s.get("remix_of"))
         self.liked.visible = bool(s.get("liked"))

@@ -1,0 +1,30 @@
+<div class="ui yb-drafts">
+  <h2 class="dlg-h">Drafts</h2>
+  <p class="muted">A dated copy is kept while you write, before big cuts and when you share. Pick one to see what changed.</p>
+  <div class="df-keep">
+    <anvil-component type="TextBox" name="name_box" prop:placeholder="Name this draft (optional)"></anvil-component>
+    <anvil-component type="Button" name="keep_button" prop:text="Keep this draft" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+  </div>
+  <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <div class="df-grid">
+    <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="Yabanana.Items.DraftRow" prop:role='["df-list"]'></anvil-component>
+    <div class="df-view">
+      <anvil-component type="Label" name="hint" prop:text="Pick a draft on the list." prop:role='["fine-print"]'></anvil-component>
+      <div anvil:name="view_part">
+        <anvil-component type="Label" name="view_title" prop:role='["df-title"]'></anvil-component>
+        <anvil-component type="Label" name="view_note" prop:role='["fine-print"]'></anvil-component>
+        <div class="df-words" anvil:dom-node="words" tabindex="0" role="region" aria-label="The words of this draft"></div>
+        <anvil-component type="Button" name="restore_button" prop:text="Bring this draft back" prop:role='["btn", "btn-primary", "ic-refresh"]'></anvil-component>
+      </div>
+    </div>
+  </div>
+  <div class="df-foot">
+    <anvil-component type="Label" name="limit_label" prop:role='["fine-print"]'></anvil-component>
+    <anvil-component type="Button" name="more_button" prop:text="Keep more drafts" prop:role='["btn", "btn-sm"]'></anvil-component>
+    <p class="fine">A dated draft can support your own account of when you wrote something. It is not a copyright registration. For a song that matters, ask your country's copyright office or a music lawyer.</p>
+  </div>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="record_button" prop:text="Download all drafts with dates" prop:role='["btn", "ic-download"]'></anvil-component>
+    <anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn", "btn-ghost"]'></anvil-component>
+  </div>
+</div>

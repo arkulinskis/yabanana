@@ -19,6 +19,10 @@ class StudioSong(StudioSongTemplate):
         self.status.text = "On stage" if published else "Draft"
         self.status.role = ["badge", "badge-good"] if published else ["badge"]
         self.lines.text = state.plural(s.get("lines") or 0, "line")
+        names = [a["name"].split(" ")[0] for a in [s.get("author") or {}] + (s.get("with") or [])
+                 if a.get("name") and a.get("id") != (state.me() or {}).get("id")]
+        self.together.visible = bool(s.get("with"))
+        self.together.text = "with " + " & ".join(names)
         self.edited.text = "edited " + state.ago(s.get("updated"))
         self.counts.visible = published
         ch = s.get("challenge")

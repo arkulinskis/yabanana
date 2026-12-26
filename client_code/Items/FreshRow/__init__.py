@@ -12,5 +12,5 @@ class FreshRow(FreshRowTemplate):
         s = self.item
         self.classes["sc-" + (s.get("scene") or "rap")] = True
         router.link(self.title_link, "song", s["id"])
-        self.meta.text = " · ".join([(s.get("author") or {}).get("name") or "Someone", yb.scene_name(s.get("scene")),
+        self.meta.text = " · ".join([" & ".join([(s.get("author") or {}).get("name") or "Someone"] + [a["name"] for a in s.get("with") or []]), yb.scene_name(s.get("scene")),
                                      state.ago(s.get("published"))])

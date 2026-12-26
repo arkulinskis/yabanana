@@ -256,6 +256,7 @@
     P.key = b.key; P.bpm = Math.max(50, Math.min(180, opts.bpm || b.bpm)); P.owner = opts.owner || null;
     countIn = opts.countIn || 0; step = 0; bar = -countIn; arpI = 0;
     nextTime = A.ctx.currentTime + 0.08;
+    P.zero = nextTime + countIn * b.steps * P.stepDur(b, P.bpm);  // when bar 0 starts, on the audio clock (yb-takes.js lines voices up with it)
     P.playing = true;
     timer = setInterval(tick, 25); tick();
     emit({ type: 'state', playing: true, key: P.key, owner: P.owner });
@@ -276,6 +277,26 @@
   P.setBpm = function (bpm) { P.bpm = Math.max(50, Math.min(180, bpm)); };
   P.setVolume = function (v) { UI.store.set('volume', v); if (A) A.master.gain.value = v; };
   P.volume = function () { return UI.store.get('volume', 0.8); };
+  P.audio = audio;
+  /* The beat as sound data, faster than real time: render({key, bpm, secs}, more(ctx, out)) -> promise of an AudioBuffer (mono).
+     `more` may add other sources to the same mix (a recorded voice). The synth above plays into an offline context. */
+  P.render = function (o, more) {
+    P.stop();
+    var live = audio(), Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, b = YB.beat(o.key);
+    var ctx = new Off(1, Math.ceil(o.secs * 44100), 44100), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; master.gain.value = o.level == null ? 0.7 : o.level; master.connect(comp); comp.connect(ctx.destination);
+    A = { ctx: ctx, master: master, noise: live.noise };
+    try {
+      P.bpm = o.bpm || b.bpm; bar = 0; arpI = 0;
+      var sd = P.stepDur(b, P.bpm);
+      for (var n = 0, t = 0.005; t < o.secs - 0.3; n++, t += sd) {
+        step = n % b.steps; bar = Math.floor(n / b.steps);
+        schedule(b, t + (b.per % 2 === 0 && step % 2 === 1 ? b.swing * sd : 0));
+      }
+    } finally { A = live; step = bar = 0; }
+    if (more) more(ctx, ctx.destination);
+    return ctx.startRendering();
+  };
   P.time = function () { return A ? A.ctx.currentTime : 0; };
   // Stop when leaving a page (route change) unless something asked to keep playing.
   window.addEventListener('hashchange', function () { if (P.playing) P.stop(); });

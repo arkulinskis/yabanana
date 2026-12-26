@@ -1,3 +1,6 @@
+import json
+import time
+
 import anvil.js
 import anvil.server
 from anvil import *
@@ -9,6 +12,10 @@ from ...Items.SectionEditor import SectionEditor
 
 BPL = [(0.5, "bpl_half"), (1, "bpl_one"), (2, "bpl_two")]
 ASK_MAX = 140  # Songs.ASK_MAX on the server
+FIELDS = ("title", "scene", "mood", "beat", "bpm", "bars_per_line", "ask")
+SYNC_MS = 3000       # with a co-writer: how often the desk asks for their words
+SYNC_SLOW_MS = 9000  # ... after five quiet minutes
+RETRY_MS = 8000      # a save that didn't get through is tried again
 
 
 class Editor(EditorTemplate):
@@ -17,14 +24,25 @@ class Editor(EditorTemplate):
     cursor, similes, metaphors, themes, sparks; a bottom sheet on phones), autosave, Play, Perform, Share to the
     stage / Unpublish, Delete, "Ask your reviewers" (one question pinned on the song page). A draft started from the
     Weekly Bar Challenge shows the challenge's rule above the sections with live checks (YB.challengeHtml), and the
-    flow strip aims at the rule's syllable count. Unsaved changes are saved when you leave the page."""
+    flow strip aims at the rule's syllable count. Unsaved changes are saved when you leave the page.
+
+    Nobody loses a line: every save sends the words this desk last got from the server (_base) next to the ones on the
+    screen, the server merges by line (Merge.py), and what comes back is laid over anything typed meanwhile
+    (YB.together.rebase). With a co-writer (Dialogs/Together) the desk also asks for news every few seconds. Until a save
+    has gone through, the words are kept in this browser too (_keep_copy) and put back the next time the song opens."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.song_id = args[0] if args else ""
         self.song = {}
         self._dirty = self._saving = False
-        self._save_t = self._preview_t = self._check_t = None
+        self._save_t = self._preview_t = self._check_t = self._sync_t = self._machine_t = None
+        self._base, self._meta = [], {}  # the words and settings as the server last had them
+        self._shown = self._retrying = False
+        self._gone = False  # removed from the song (or it was deleted) while the desk was open
+        self._line = 0  # the line being written (which page the Verse machine shows)
+        self._news_at = 0
+        self._dlg = None  # the open Together dialog, kept up to date by _sync
         self.chal: dict = {}  # the Weekly Bar Challenge this draft was started for ({} = none)
         self._last = None  # the section editor the helper inserts into
         self._unsub = None
@@ -46,8 +64,8 @@ class Editor(EditorTemplate):
             return
         self.desk.visible, self.missing.visible = True, False
         self.song = r["song"]
-        if not self.song.get("sections"):
-            self.song["sections"] = [{"kind": "Verse", "text": ""}]
+        self.song["sections"] = [self._sec(x) for x in self.song.get("sections") or []] or [
+            {"id": "s0", "kind": "Verse", "text": ""}]
         self.song["bpm"] = self.song.get("bpm") or yb.beat(self.song["beat"])["bpm"]
         router.set_title(self.song["title"])
         self.title_box.text = "" if self.song["title"] == "Untitled" else self.song["title"]
@@ -63,9 +81,15 @@ class Editor(EditorTemplate):
         self.chal = dict(self.song.get("challenge") or {})
         self._draw_challenge()
         self.helper.scene = self.song["scene"]
+        self._base = [dict(x) for x in self.song["sections"]]
+        self._meta = {k: self.song.get(k) for k in FIELDS}
+        self.machine_part.visible = bool(state.store_get("machineOpen", True))
+        self._draw_machine_button()
+        self._put_back()
         if state.store_get("previewOpen"):
             self.dom_nodes["preview_box"].setAttribute("open", "")
         self._draw_status()
+        self._draw_together()
         self._draw_ctl()
         self._draw_sections()
         if not yb.words_ready():
@@ -75,13 +99,54 @@ class Editor(EditorTemplate):
         """The section editors on the page, in order."""
         return [c for c in self.sections_panel.get_components() if isinstance(c, SectionEditor)]
 
+    @staticmethod
+    def _sec(x):
+        return {"id": x.get("id") or "", "kind": x.get("kind") or "Verse", "text": x.get("text") or ""}
+
+    def _index(self, sec_id):
+        for i, x in enumerate(self.song["sections"]):
+            if x["id"] == sec_id:
+                return i
+        return -1
+
     # ---------------------------------------------------------------- drawing
     def _words_loaded(self, error):
         if not error:
             for ed in self._editors():
                 ed.set_beat(self.song["beat"], self.song.get("bars_per_line") or 1)
             self._draw_preview()
+            self._draw_machine()
             self._draw_checks()
+
+    # ---- the Verse machine (Components/Machine): the page's own words as pads, under the beat's controls
+    def _draw_machine(self, *args):
+        self._machine_t = None
+        if self.machine_part.visible:
+            s = self.song
+            self.machine.draw(s["sections"], s["scene"], s["beat"], s["bpm"], s.get("bars_per_line") or 1, self._target())
+            self.machine.focus_line(self._line)
+
+    def _machine_soon(self, ms=350):
+        if self._machine_t is not None:
+            window.clearTimeout(self._machine_t)
+        self._machine_t = window.setTimeout(self._draw_machine, ms)
+
+    def _draw_machine_button(self):
+        on = self.machine_part.visible
+        self.machine_button.text = "Hide the machine" if on else "Show the machine"
+        state.set_control_attr(self.machine_button, "aria-expanded", "true" if on else "false")
+        self.play_button.visible = self.steps.visible = not on  # the machine has its own play button and step lights
+
+    @handle("machine_button", "click")
+    def machine_button_click(self, **event_args):
+        self.machine_part.visible = not self.machine_part.visible
+        state.store_set("machineOpen", self.machine_part.visible)
+        self._draw_machine_button()
+        self._draw_machine()
+
+    @handle("machine", "pick")
+    def machine_pick(self, word, **event_args):
+        self.helper.set_word(word)
 
     # ---- the Weekly Bar Challenge (a draft started from #challenge: Challenges.draft_info on the server)
     def _target(self):
@@ -121,6 +186,7 @@ class Editor(EditorTemplate):
         pub = self.song.get("status") == "published"
         self.on_stage.visible, self.draft_badge.visible = pub, not pub
         state.set_attr(self.on_stage, "href", router.href("song", self.song_id))
+        self.publish_button.visible = self.delete_button.visible = self._owner()
         self.publish_button.text = "Unpublish" if pub else "Share to the stage"
         self.publish_button.role = ["btn", "ic-lock"] if pub else ["btn", "btn-primary", "ic-banana"]
 
@@ -148,10 +214,12 @@ class Editor(EditorTemplate):
         s = self.song
         n = len(s["sections"])
         self.sections_panel.items = [{"index": i, "count": n, "kind": sec["kind"], "text": sec["text"], "beat": s["beat"],
-                                      "bpl": s.get("bars_per_line") or 1, "scene": s["scene"], "target": self._target()}
+                                      "bpl": s.get("bars_per_line") or 1, "scene": s["scene"], "target": self._target(),
+                                      "id": sec["id"]}
                                      for i, sec in enumerate(s["sections"])]
         self._last = None
         self._draw_preview()
+        self._draw_machine()
 
     def _draw_preview(self, *args):
         self._preview_t = None
@@ -164,9 +232,10 @@ class Editor(EditorTemplate):
 
     # ---------------------------------------------------------------- saving
     def _payload(self):
-        s = self.song
-        return {"title": s["title"], "scene": s["scene"], "mood": s.get("mood") or "", "beat": s["beat"], "bpm": s["bpm"],
-                "bars_per_line": s.get("bars_per_line") or 1, "sections": s["sections"], "ask": s.get("ask") or ""}
+        """The words, and only the settings that changed here (a co-writer may be changing the others)."""
+        out = {k: self.song.get(k) for k in FIELDS if self.song.get(k) != self._meta.get(k)}
+        out["sections"] = [dict(x) for x in self.song["sections"]]
+        return out
 
     def _status(self, text, icon, dirty):
         self.save_text.text = text
@@ -174,40 +243,268 @@ class Editor(EditorTemplate):
             self.save_icon.classes["ic-" + name] = name == icon
         self.save_box.classes["dirty"] = dirty
 
-    def _mark_dirty(self):
+    def _mark_dirty(self, wait=1400):
         self._dirty = True
         self._status("Unsaved changes", "edit", True)
+        self._keep_copy()
+        if self._gone:
+            return
         if self._save_t is not None:
             window.clearTimeout(self._save_t)
-        self._save_t = window.setTimeout(self._autosave, 1400)
+        self._save_t = window.setTimeout(self._autosave, wait)
 
     def _autosave(self):
         self._save_t = None
-        self.save()
+        if self._saving:  # a save or a sync is on its way: right after it
+            self._save_t = window.setTimeout(self._autosave, 300)
+            return
+        self.save(quiet=True)
 
-    def save(self):
+    def save(self, quiet=False):
         """Save now if anything changed. True when everything is saved."""
         if self._save_t is not None:
             window.clearTimeout(self._save_t)
             self._save_t = None
-        if not self._dirty or self._saving:
+        waited = 0
+        while self._saving and waited < 200:
+            time.sleep(0.05)
+            waited += 1
+        if not self._dirty or self._gone:
             return not self._dirty
+        if self._saving:
+            return False
         self._saving, self._dirty = True, False
         self._status("Saving…", "refresh", False)
+        sent = self._payload()
+        again = False
         try:
-            r = anvil.server.call_s("save_song", self.song_id, self._payload())
+            r = anvil.server.call_s("save_song", self.song_id, sent, [dict(x) for x in self._base])
         except anvil.server.AppOfflineError:
-            r = {"ok": False, "error": "You seem to be offline. Your changes are kept here; we'll try again."}
+            again = True
+            r = {"ok": False, "error": "You seem to be offline. Your words are kept in this browser, and we'll keep trying."}
+        except Exception as e:  # never stay stuck on "Saving": say it, keep the words, try again
+            print("save_song failed: %r" % e)
+            again = True
+            r = {"ok": False, "error": "That didn't save. Your words are kept in this browser, and we'll keep trying."}
         self._saving = False
         if not r.get("ok"):
             self._dirty = True
-            self._status("Not saved", "info", True)
-            state.toast(r.get("error") or "That didn't save.", "error")
+            self._keep_copy()
+            self._status("Not saved, trying again" if again else "Not saved", "info", True)
+            if not (quiet and again and self._retrying):
+                state.toast(r.get("error") or "That didn't save.", "error")
+            self._retrying = again
+            if again and self._save_t is None and self._shown:
+                self._save_t = window.setTimeout(self._autosave, RETRY_MS)
             return False
-        self._status("Saved", "check", False)
+        self._retrying = False
+        self._catch_up(r["desk"], sent)
+        if r.get("clashes"):
+            state.toast("You both changed the same line, so both versions are in the song. Keep the one you like.")
         if self._dirty:
             self._mark_dirty()
+        else:
+            self._drop_copy()
+            self._status("Saved", "check", False)
         return True
+
+    def _catch_up(self, desk, sent=None):
+        """Lay the server's words over the screen, keeping whatever was typed since `sent` (None: since _base)."""
+        base = sent["sections"] if sent else self._base
+        r = json.loads(str(window.YB.together.rebase(json.dumps(base), json.dumps(self.song["sections"]),
+                                                     json.dumps(desk["sections"]))))
+        self._base = [self._sec(x) for x in desk["sections"]]
+        self.song["rev"] = desk.get("rev") or 0
+        redraw = False
+        for k in FIELDS:
+            was = sent.get(k, self._meta.get(k)) if sent else self._meta.get(k)
+            if self.song.get(k) == was and desk.get(k) != was:
+                self.song[k] = desk.get(k)
+                redraw = True
+            self._meta[k] = desk.get(k)
+        if desk.get("status") and desk["status"] != self.song.get("status"):
+            self.song["status"] = desk["status"]
+            self._draw_status()
+        if redraw:
+            self._show_fields()
+        if not r["same"]:
+            self.song["sections"] = r["sections"]
+            if r["moved"]:
+                self._redraw_in_place()
+            else:
+                for ed, x in zip(self._editors(), r["sections"]):
+                    ed.show_text(x["text"], x["kind"])
+                self._draw_preview()
+                self._machine_soon()
+            self._draw_checks()
+        clean = window.YB.together.clean
+        now_ = [(x["id"], x["kind"], str(clean(x["text"]))) for x in self.song["sections"]]
+        if now_ != [(x["id"], x["kind"], str(clean(x["text"]))) for x in self._base]:
+            self._dirty = True
+
+    def _show_fields(self):
+        """Settings that changed somewhere else, on this desk's controls."""
+        s = self.song
+        self.title_box.text = "" if s["title"] == "Untitled" else s["title"]
+        router.set_title(s["title"])
+        self.mood_box.selected_value = s.get("mood") if s.get("mood") in yb.MOODS else ""
+        self.ask_box.text = s.get("ask") or ""
+        self._draw_ask()
+        self.helper.scene = s["scene"]
+        self._draw_ctl()
+        for ed in self._editors():
+            ed.set_beat(s["beat"], s.get("bars_per_line") or 1)
+        self._machine_soon()
+
+    def _redraw_in_place(self):
+        """Redraw the sections without taking the cursor away from someone who is typing."""
+        el = window.document.activeElement
+        ed = next((x for x in self._editors() if state.control(x.text_box) == el), None)
+        place = str(window.YB.together.place(el)) if ed is not None else None
+        at = ed.item["id"] if ed is not None else None
+        self._draw_sections()
+        if at is not None:
+            for x in self._editors():
+                if x.item["id"] == at:
+                    self._last = x
+                    window.YB.together.restore(state.control(x.text_box), place)
+
+    # ---- the copy in this browser, for as long as something isn't saved
+    def _copy_key(self):
+        return "unsaved:%s:%s" % ((state.me() or {}).get("id"), self.song_id)
+
+    def _keep_copy(self):
+        state.store_set(self._copy_key(), json.dumps({"base": self._base, "sections": self.song["sections"]}))
+
+    def _drop_copy(self):
+        state.store_set(self._copy_key(), None)
+
+    def _put_back(self):
+        """Words a closed tab or a dead battery left behind: merged into the song as it is now."""
+        raw = state.store_get(self._copy_key())
+        if not raw:
+            return
+        try:
+            c = json.loads(str(raw))
+            r = json.loads(str(window.YB.together.rebase(json.dumps(c["base"]), json.dumps(c["sections"]), json.dumps(self.song["sections"]))))
+        except Exception as e:
+            print("unreadable browser copy: %r" % e)
+            self._drop_copy()
+            return
+        clean = window.YB.together.clean
+        if [str(clean(x["text"])) for x in r["sections"]] == [str(clean(x["text"])) for x in self.song["sections"]]:
+            self._drop_copy()
+            return
+        self.song["sections"] = r["sections"]
+        state.toast("Some words weren't saved last time. They're back in the song.", "ok")
+        self._mark_dirty()
+
+    # ---------------------------------------------------------------- writing together
+    def _owner(self):
+        t = self.song.get("together") or {}
+        return bool(t.get("owner")) or not t.get("ready")
+
+    def _draw_together(self):
+        t = self.song.get("together") or {}
+        self.together_button.visible = bool(t.get("ready"))
+        self.drafts_button.visible = bool(t.get("ready"))
+        others = [p for p in t.get("people") or [] if not p.get("me")]
+        self.together_button.text = "Write together" if not others else "Writing with %s" % (
+            others[0]["name"].split(" ")[0] if len(others) == 1 else "%d others" % len(others))
+        here = [p for p in others if p.get("here")]
+        self.here_part.visible = bool(others)
+        if others:
+            if here:
+                self.here_text.text = " · ".join("%s is here%s" % (p["name"].split(" ")[0], ", in the " + p["place"].lower() if p.get("place") else "") for p in here)
+            else:
+                self.here_text.text = "%s isn't here right now. Your lines will be waiting." % others[0]["name"].split(" ")[0]
+            self.here_part.classes["on"] = bool(here)
+        if self._dlg is not None:
+            self._dlg.show_info(t)
+
+    def _sync_soon(self, ms=None):
+        if self._sync_t is not None:
+            window.clearTimeout(self._sync_t)
+            self._sync_t = None
+        t = self.song.get("together") or {}
+        if not self._shown or self._gone or not t.get("ready"):
+            return
+        if len(t.get("people") or []) < 2 and not t.get("code"):
+            return  # nobody else, and nobody on the way
+        slow = window.Date.now() - self._news_at > 300000
+        self._sync_t = window.setTimeout(self._sync, ms or (SYNC_SLOW_MS if slow else SYNC_MS))
+
+    def _place(self):
+        ed = self._last
+        i = self._index(ed.item["id"]) if ed is not None and ed in self._editors() else -1
+        return self.song["sections"][i]["kind"] if i >= 0 else ""
+
+    def _sync(self):
+        self._sync_t = None
+        if self._saving or window.document.hidden:
+            self._sync_soon()
+            return
+        self._saving = True
+        try:
+            r = anvil.server.call_s("together_sync", self.song_id, self.song.get("rev") or 0, self._place())
+        except Exception as e:  # offline, or the server is restarting: ask again later
+            print("sync failed: %r" % e)
+            r = None
+        self._saving = False
+        if not self._shown:
+            return
+        if r and r.get("gone"):
+            self._gone = True
+            self._status("Closed", "info", True)
+            state.toast(r["error"], "error")
+            return
+        if r and r.get("ok"):
+            self.song["together"] = r["together"]
+            if r.get("desk"):
+                self._news_at = window.Date.now()
+                self._catch_up(r["desk"])
+                if self._dirty:
+                    self._mark_dirty()
+            self._draw_together()
+        self._sync_soon()
+
+    @handle("together_button", "click")
+    def together_button_click(self, **event_args):
+        from ...Dialogs.Together import Together
+        self._dlg = Together(self.song_id, self.song.get("together") or {}, self._together_changed)
+        left = alert(self._dlg, buttons=[], large=True, role="app-dialog")
+        self._dlg = None
+        if left == "left":
+            self._gone, self._dirty = True, False
+            self._drop_copy()
+            router.go("studio")
+
+    def _together_changed(self, info):
+        self.song["together"] = info
+        self._news_at = window.Date.now()
+        self._draw_together()
+        self._sync_soon(1500)
+
+    # ---------------------------------------------------------------- drafts and takes
+    @handle("drafts_button", "click")
+    def drafts_button_click(self, **event_args):
+        if not self.save():
+            return
+        from ...Dialogs.Drafts import Drafts
+        desk = alert(Drafts(self.song_id), buttons=[], large=True, role="app-dialog")
+        if desk:
+            self._catch_up(desk)
+            self._draw_sections()
+            state.toast("That draft is back. Today's words are kept as a draft too.", "ok")
+
+    @handle("record_button", "click")
+    def record_button_click(self, **event_args):
+        if not yb.song_lines(self.song["sections"]):
+            state.toast("Write a line first, then record it over the beat.")
+            return
+        yb.stop_beat()
+        from ...Dialogs.Takes import Takes
+        alert(Takes(dict(self.song)), buttons=[], large=True, role="app-dialog")
 
     def _before_unload(self, event):
         if self._dirty or self._saving:
@@ -219,6 +516,11 @@ class Editor(EditorTemplate):
         window.addEventListener("beforeunload", self._unload)
         if self._unsub is None:
             self._unsub = window.YB.player.on(self._on_beat)
+        if self.song:
+            self._shown = True
+            self._news_at = window.Date.now()
+            self._draw_machine()
+            self._sync_soon()
 
     @handle("", "hide")
     def form_hide(self, **event_args):
@@ -226,11 +528,20 @@ class Editor(EditorTemplate):
         if self._unsub is not None:
             self._unsub()
             self._unsub = None
-        if self._dirty and self.song:
+        self._shown = False
+        for t in (self._sync_t, self._save_t, self._machine_t):
+            if t is not None:
+                window.clearTimeout(t)
+        self._sync_t = self._save_t = self._machine_t = None
+        if self._dirty and self.song and not self._gone:
             try:
-                anvil.server.call_s("save_song", self.song_id, self._payload())
-                self._dirty = False
-            except Exception as e:
+                r = anvil.server.call_s("save_song", self.song_id, self._payload(), self._base)
+                if r.get("ok"):
+                    self._dirty = False
+                    self._drop_copy()
+                else:
+                    state.toast("%s Your last words are kept in this browser: open the song again." % (r.get("error") or ""), "error")
+            except Exception as e:  # the browser copy brings the words back
                 print("couldn't save on leaving: %r" % e)
 
     def _player_event(self, ev):
@@ -270,6 +581,7 @@ class Editor(EditorTemplate):
 
     def _beat_changed(self):
         self._draw_ctl()
+        self._machine_soon(60)
         for ed in self._editors():
             ed.set_beat(self.song["beat"], self.song.get("bars_per_line") or 1)
         self._mark_dirty()
@@ -296,6 +608,7 @@ class Editor(EditorTemplate):
         p = window.YB.player
         if p.playing and p.owner == "studio":
             p.setBpm(self.song["bpm"])
+        self._machine_soon()
         self._mark_dirty()
 
     def bpl_click(self, event):
@@ -304,15 +617,23 @@ class Editor(EditorTemplate):
         self._beat_changed()
 
     # ---------------------------------------------------------------- sections
-    def _section_event(self, action, index, value=None, editor=None, **event_args):
+    def _section_event(self, action, sec, value=None, editor=None, **event_args):
         secs = self.song["sections"]
+        index = self._index(sec)
+        if index < 0:  # a co-writer removed it a moment ago
+            return
         if action == "focus":
             self._last = editor
         elif action == "caret":
             self.helper.set_word(value)
+        elif action == "line":  # the cursor moved to another line: the machine turns to it
+            self._line = sum(len([x for x in y["text"].split("\n") if x.strip()]) for y in secs[:index]) + int(value or 0)
+            if self._machine_t is None:
+                self.machine.focus_line(self._line)
         elif action == "text":
             secs[index]["text"] = value or ""
             self._mark_dirty()
+            self._machine_soon()
             if self._preview_t is not None:
                 window.clearTimeout(self._preview_t)
             self._preview_t = window.setTimeout(self._draw_preview, 220)
@@ -324,6 +645,7 @@ class Editor(EditorTemplate):
             secs[index]["kind"] = value
             self._mark_dirty()
             self._draw_preview()
+            self._machine_soon()
         elif action == "move":
             j = index + value
             if 0 <= j < len(secs):
@@ -331,7 +653,7 @@ class Editor(EditorTemplate):
                 self._draw_sections()
                 self._mark_dirty()
         elif action == "dup":
-            secs.insert(index + 1, {"kind": secs[index]["kind"], "text": secs[index]["text"]})
+            secs.insert(index + 1, {"id": self._new_id(), "kind": secs[index]["kind"], "text": secs[index]["text"]})
             self._draw_sections()
             self._mark_dirty()
             state.toast("Section repeated: handy for choruses.")
@@ -340,14 +662,22 @@ class Editor(EditorTemplate):
                     "Delete this %s?" % secs[index]["kind"].lower(), buttons=[("Cancel", False), ("Delete", True)],
                     role="app-dialog"):
                 return
+            index = self._index(sec)  # the song may have moved on while the question was open
+            if index < 0:
+                return
+            secs = self.song["sections"]
             secs.pop(index)
             if not secs:
-                secs.append({"kind": "Verse", "text": ""})
+                secs.append({"id": self._new_id(), "kind": "Verse", "text": ""})
             self._draw_sections()
             self._mark_dirty()
 
+    @staticmethod
+    def _new_id():
+        return str(window.YB.together.id())
+
     def _add(self, kind):
-        self.song["sections"].append({"kind": kind, "text": ""})
+        self.song["sections"].append({"id": self._new_id(), "kind": kind, "text": ""})
         self._draw_sections()
         self._mark_dirty()
         eds = self._editors()
@@ -425,9 +755,11 @@ class Editor(EditorTemplate):
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):
-        if confirm("The song, its upvotes and its reviews are deleted for good.", title='Delete "%s"?' % self.song["title"],
-                   buttons=[("Cancel", False), ("Delete", True)], role="app-dialog"):
-            self._dirty = False
-            if state.call("delete_song", self.song_id) is not None:
-                state.toast("Deleted")
+        if confirm("It leaves the Stage and goes to the bin in your notebook. You can bring it back for 30 days.",
+                   title='Delete "%s"?' % self.song["title"], buttons=[("Cancel", False), ("Delete", True)], role="app-dialog"):
+            self.save()
+            if state.call("trash_song", self.song_id) is not None:
+                self._gone, self._dirty = True, False
+                self._drop_copy()
+                state.toast("In the bin. You have 30 days to change your mind.")
                 router.go("studio")

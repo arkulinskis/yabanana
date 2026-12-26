@@ -1,0 +1,32 @@
+<div class="ui yb-together">
+  <h2 class="dlg-h">Write together</h2>
+  <p class="muted">You both see the same draft, and new lines show up in a few seconds. If you change the same line at the same time, both versions stay.</p>
+  <anvil-component type="RepeatingPanel" name="people_panel" prop:item_template="Yabanana.Items.PersonRow" prop:role='["tg-people"]'></anvil-component>
+
+  <div class="tg-invite" anvil:name="invite_part">
+    <div anvil:name="link_part">
+      <label class="ui-field"><span>Invite link <em>(works for one person, then it closes)</em></span>
+        <span class="tg-link">
+          <anvil-component type="TextBox" name="url_box" prop:role='["sc-url"]'></anvil-component>
+          <anvil-component type="Button" name="copy_button" prop:text="Copy link" prop:role='["btn", "btn-primary", "ic-link"]'></anvil-component>
+        </span>
+      </label>
+      <anvil-component type="Button" name="close_link_button" prop:text="Take the link back" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+    </div>
+    <anvil-component type="Button" name="invite_button" prop:text="Make an invite link" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+    <anvil-component type="Label" name="seats_label" prop:role='["fine-print"]'></anvil-component>
+    <anvil-component type="Button" name="more_button" prop:text="Room for more co-writers" prop:role='["btn", "btn-sm"]'></anvil-component>
+  </div>
+  <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+
+  <section class="tg-credits" anvil:name="credits_part">
+    <h3>Who wrote what</h3>
+    <anvil-component type="RepeatingPanel" name="credits_panel" prop:item_template="Yabanana.Items.CreditRow" prop:role='["tg-lines"]'></anvil-component>
+    <p class="fine">Counted by line. Use it as a starting point when you agree on a split. It isn't a contract, so write yours down.</p>
+  </section>
+
+  <div class="ui-row end">
+    <anvil-component type="Button" name="leave_button" prop:text="Leave this song" prop:role='["btn", "btn-ghost", "btn-danger"]'></anvil-component>
+    <anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn"]'></anvil-component>
+  </div>
+</div>

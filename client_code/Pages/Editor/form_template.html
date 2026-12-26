@@ -14,12 +14,17 @@
           <span class="grow"></span>
           <a class="ui-badge good" href="#home" anvil:name="on_stage"><i class="ic ic-eye"></i>On stage</a>
           <span class="ui-badge" anvil:name="draft_badge"><i class="ic ic-lock"></i>Draft</span>
+          <anvil-component type="Button" name="together_button" prop:text="Write together" prop:role='["btn", "ic-users"]'></anvil-component>
+          <anvil-component type="Button" name="drafts_button" prop:text="Drafts" prop:role='["btn", "ic-clock"]'></anvil-component>
+          <anvil-component type="Button" name="record_button" prop:text="Record a take" prop:role='["btn", "ic-volume"]'></anvil-component>
           <anvil-component type="Button" name="perform_button" prop:text="Perform" prop:role='["btn", "ic-mic"]'></anvil-component>
           <anvil-component type="Button" name="publish_button" prop:text="Share to the stage" prop:role='["btn", "btn-primary", "ic-banana"]'></anvil-component>
           <anvil-component type="Button" name="delete_button" prop:text="Delete song" prop:role='["btn", "btn-ghost", "btn-icon", "ic-trash"]'></anvil-component>
         </div>
         <anvil-component type="TextBox" name="title_box" prop:placeholder="Untitled" prop:role='["sd-title"]'></anvil-component>
         <p class="small muted sd-remix" anvil:name="remix_part">Remix of <anvil-component type="Link" name="remix_link" prop:role='["by-link"]'></anvil-component> <anvil-component type="Label" name="remix_by" prop:role='["inline"]'></anvil-component></p>
+
+        <p class="sd-here" anvil:name="here_part"><i class="sd-dot" aria-hidden="true"></i><anvil-component type="Label" name="here_text" prop:role='["inline"]'></anvil-component></p>
 
         <div class="sd-chal" anvil:name="chal_part">
           <div class="sd-chal-top">
@@ -33,6 +38,10 @@
           <anvil-component type="Label" name="chal_when" prop:role='["fine-print"]'></anvil-component>
         </div>
 
+        <div class="sd-rig">
+        <div class="sd-machine" anvil:name="machine_part">
+          <anvil-component type="Yabanana.Components.Machine" name="machine" prop:owner="studio"></anvil-component>
+        </div>
         <div class="sd-ctl">
           <div class="grp"><span class="lbl">Scene</span>
             <div class="ui-seg" role="group" aria-label="Scene">
@@ -57,7 +66,9 @@
               <button type="button" anvil:name="bpl_two" data-v="2" aria-label="Two bars" anvil:on-dom:click="self.bpl_click">2</button>
             </div>
           </div>
+          <anvil-component type="Button" name="machine_button" prop:role='["btn", "btn-ghost", "btn-sm", "sd-mtoggle"]'></anvil-component>
           <anvil-component type="Yabanana.Components.Steps" name="steps"></anvil-component>
+        </div>
         </div>
 
         <div class="sd-grid">
@@ -74,7 +85,7 @@
               <anvil-component type="TextBox" name="ask_box" prop:placeholder="e.g. Does the hook land? Is the second verse too long?"></anvil-component>
               <anvil-component type="Label" name="ask_hint" prop:role='["fine-print"]'></anvil-component>
             </label>
-            <details class="ui-card sd-preview" anvil:dom-node="preview_box">
+            <details class="sd-preview" anvil:dom-node="preview_box">
               <summary>Rhyme map preview</summary>
               <div class="sd-preview-in"><anvil-component type="Yabanana.Components.Lyrics" name="preview"></anvil-component></div>
             </details>

@@ -7,7 +7,7 @@ from ... import router, state, yb
 
 class Writer(WriterTemplate):
     """#writer/<user id>: a writer's public page: name, scene, bio, ripeness level (from bananas received), counts,
-    weekly challenges taken and won, their songs (with "Week 47 challenge" tags). Open to everyone."""
+    weekly challenges taken and won, their songs (with "Week 47 challenge" tags), Follow (their new songs show up on your Stage). Open to everyone."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
@@ -46,8 +46,35 @@ class Writer(WriterTemplate):
             self.meter_fill.style["width"] = "%d%%" % min(100, pct)
             self.meter_text.text = "%d more bananas to %s" % (r["next"]["at"] - t["upvotes"], r["next"]["name"])
         self.mine.visible = bool(w.get("me"))
+        self.writer = w
+        self._draw_follow(d.get("follow") or {})
         self.songs_panel.items = d["songs"]
         self.songs_panel.visible = bool(d["songs"])
         self.empty.visible = not d["songs"]
         self.empty_text.text = ("Share a song from your studio and it shows up here." if w.get("me") else
                                 "%s hasn't shared anything yet." % w["name"].split(" ")[0])
+
+    def _draw_follow(self, f):
+        self.follow_part.visible = bool(f.get("ready")) and not self.writer.get("me")
+        self.followers_part.visible = bool(f.get("ready"))
+        n = f.get("followers") or 0
+        self.n_followers.text, self.followers_word.text = str(n), "follower" if n == 1 else "followers"
+        on = bool(f.get("following"))
+        self.follow_button.text = "Following" if on else "Follow"
+        self.follow_button.role = ["btn", "ic-check"] if on else ["btn", "btn-primary", "ic-plus"]
+        state.set_control_attr(self.follow_button, "aria-pressed", "true" if on else "false")
+        self.follow_note.text = "New songs show up on your Stage." if on else ""
+
+    @handle("follow_button", "click")
+    def follow_button_click(self, **event_args):
+        if not state.me():
+            from ...Dialogs.JoinNudge import JoinNudge
+            alert(JoinNudge(what="Sign up to follow writers"), buttons=[], role="app-dialog")
+            return
+        self.follow_button.enabled = False
+        try:
+            r = state.call("toggle_follow", self.writer["id"])
+        finally:
+            self.follow_button.enabled = True
+        if r:
+            self._draw_follow(r["follow"])

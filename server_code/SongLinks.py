@@ -40,7 +40,7 @@ def site():
     try:
         from . import seo_routes
         if seo_routes.SEO.get("site"):
-            return seo_routes.SEO["site"].rstrip("/")
+            return str(seo_routes.SEO["site"]).rstrip("/")
     except Exception:
         pass
     return anvil.server.get_app_origin().rstrip("/")

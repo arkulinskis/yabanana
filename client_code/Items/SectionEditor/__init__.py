@@ -7,12 +7,12 @@ from ... import state, yb
 
 
 class SectionEditor(SectionEditorTemplate):
-    """Studio editor: one section (Verse, Chorus, Stanza ...). item = {index, count, kind, text, beat, bpl, scene,
+    """Studio editor: one section (Verse, Chorus, Stanza ...). item = {id, index, count, kind, text, beat, bpl, scene,
     target} (target = a challenge's [min, max] syllables per line, or None).
 
     Tells the Editor page what happened by raising x-sec on the panel: action = "text" (value = the new text),
-    "kind", "move" (value = -1 / 1), "dup", "del", "focus" (the helper inserts here) or "caret" (value = the word
-    at the cursor, for the rhymes). Under the text, the flow strip: syllables per line vs the beat's target,
+    "kind", "move" (value = -1 / 1), "dup", "del", "focus" (the helper inserts here), "caret" (value = the word
+    at the cursor, for the rhymes) or "line" (value = which written line the cursor is on, for the Verse machine). Under the text, the flow strip: syllables per line vs the beat's target,
     rhyme letters and the meter (drawn by the dictionary engine, YB.flowHtml)."""
 
     def __init__(self, **properties):
@@ -43,7 +43,7 @@ class SectionEditor(SectionEditorTemplate):
         panel = self.parent
         if panel is None:  # a timer that fired after the sections were redrawn: this editor is gone
             return
-        panel.raise_event("x-sec", action=action, index=self.item["index"], value=value, editor=self)
+        panel.raise_event("x-sec", action=action, sec=self.item["id"], value=value, editor=self)
 
     @handle("", "show")
     def form_show(self, **event_args):
@@ -71,7 +71,21 @@ class SectionEditor(SectionEditorTemplate):
         self._caret_t = window.setTimeout(self._send_word, 280)
 
     def _send_word(self):
-        self._tell("caret", str(window.YB.wordAtCaret(state.control(self.text_box)) or ""))
+        ta = state.control(self.text_box)
+        self._tell("caret", str(window.YB.wordAtCaret(ta) or ""))
+        before = (self.text_box.text or "")[:int(ta.selectionStart or 0)].split("\n")
+        self._tell("line", len([x for x in before[:-1] if x.strip()]))
+
+    def show_text(self, text, kind=None):
+        """Words from a co-writer (or your other device): the cursor stays where it was."""
+        ta = state.control(self.text_box)
+        if str(ta.value) != text:
+            window.YB.together.setText(ta, text)
+            self.item["text"] = text
+            window.YB.autosize(ta, 130)
+            self._draw_flow()
+        if kind and kind != self.kind_box.selected_value and kind in yb.KINDS:
+            self.kind_box.selected_value = kind
 
     def insert(self, text):
         """Put a helper suggestion at the cursor (fires the change handler like typing does)."""

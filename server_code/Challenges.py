@@ -129,6 +129,8 @@ def valid_key(key):
 def start_of(key):
     """Monday 00:00 UTC of an ISO week key."""
     m = WEEK_RE.match(key)
+    if m is None:
+        raise ValueError("not a week key: %r" % key)
     d = dt.date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1)
     return dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc)
 
