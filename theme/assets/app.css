@@ -1170,7 +1170,7 @@ anvil-dropzone { display: contents; }
 /* Charts */
 .anvil-role-ch-title { font: 800 clamp(2rem, 4.5vw, 3.1rem)/1.15 var(--font-display); letter-spacing: -.03em; color: var(--c-ink); margin: 0; }
 .anvil-role-ch-sub { color: var(--c-muted); margin: 6px 0 0; }
-.anvil-role-ch-list > div { display: grid; gap: 12px; }
+.anvil-role-ch-list > div { display: grid; gap: 0; }
 .ch-mid { min-width: 0; }
 .ch-row .anvil-role-ch-rank { font: 800 2.2rem/1 var(--font-display); text-align: center; color: var(--c-faint); letter-spacing: -.04em; }
 .ch-row.top1 .anvil-role-ch-rank { color: var(--c-brand-text); font-size: 2.8rem; }
@@ -1576,3 +1576,7 @@ a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { pad
 .ln-row:not(.first) .anvil-role-ln-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .anvil-role-ln-text { grid-column: 2; font-family: var(--font-lyric); font-size: 1.1rem; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .ln-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .anvil-role-ln-text { grid-column: 1; } }
+/* the charts: open rows with a line between, the number does the ranking (no boxes) */
+.ch-row { background: none; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--c-ink) 12%, transparent); border-radius: 0; box-shadow: none; margin: 0; padding: 18px 6px; }
+.ch-row.top1, .ch-row.top1:hover { background: none; }
+.ch-row.won { background: var(--c-brand-soft); border-radius: 14px; padding-inline: 14px; }

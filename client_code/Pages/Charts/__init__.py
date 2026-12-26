@@ -3,9 +3,9 @@ from anvil import *
 from ._anvil_designer import ChartsTemplate
 from ... import router, state, yb
 
-PERIODS = {"week": ("This week", "Most bananas in the last 7 days"),
-           "all": ("All time", "The most-upvoted songs ever"),
-           "reviewed": ("Best reviewed", "Highest average rating from reviews")}
+PERIODS = {"week": ("This week's chart", "Most bananas in the last 7 days"),
+           "all": ("All-time chart", "The most-upvoted songs ever"),
+           "reviewed": ("Best reviewed songs", "Highest average rating from reviews")}
 
 
 class Charts(ChartsTemplate):

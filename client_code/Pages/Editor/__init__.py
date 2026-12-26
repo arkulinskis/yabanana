@@ -432,7 +432,7 @@ class Editor(EditorTemplate):
         """Who wrote each line, from the saved words: there as soon as a second writer is, drawn while it's open."""
         people = (self.song.get("together") or {}).get("people") or []
         ids = {i for x in self._written for b in x.get("by") or [] for i in b.split("+")}
-        self.written_part.visible = bool(people) and (len(people) > 1 or any(ids))
+        self.written_part.visible = bool(people) and bool(len(people) > 1 or ids - {"", next((p["id"] for p in people if p["owner"]), "")})
         if not self.written_part.visible or not getattr(self.dom_nodes["written_box"], "open"):
             return
         owner = next((p["id"] for p in people if p["owner"]), "")
