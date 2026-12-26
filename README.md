@@ -45,6 +45,18 @@ and Perform mode).
 - **Studio** (`#studio`): your notebook of drafts and shared songs with totals. `#studio/new`: pick Rap / Poetry / Pop to start.
 - **New since your last visit** (Studio): reviews, bananas and remixes other people gave your songs since you last opened
   the Studio (remembered in your browser).
+- **Verse machine**: your lines as a 3D drum machine, one pad per syllable, rhymes joined by cables, played with the beat. On
+  the landing page (with your own line if you like), in the editor and on every song page. Built from your words, no AI.
+- **Write together**: invite someone with a link that works once and write in the same song at the same time. Lines merge; if two
+  people change the same line, both versions stay. Every line remembers its writer ("Who wrote what"), both names go on the Stage.
+- **Drafts**: dated copies while you write, before big cuts and when you share. Compare, bring back, name, download with dates.
+  A dated draft is supporting evidence, not a copyright registration.
+- **Record a take**: count-in, the words line by line, line your voice up with the beat, save as WAV. Recordings never leave
+  the device.
+- **Bin and downloads**: deleted songs wait 30 days; "Download everything" saves the notebook as text.
+- **Follow writers**: their new songs show up on your Stage.
+- **Lifetime access** ($9 once, off until a Stripe key is set): 200 drafts per song instead of 12, 3 co-writers instead of 1.
+  Bananas and rankings can't be bought.
 - **Editor** (`#studio/<id>`): title, scene, mood, beat picker (12 beats, preview each), tempo, bars per line, step lights,
   sections (Verse, Chorus, Hook, Bridge, Stanza…; move, repeat, delete), a **flow strip** under each section (syllables per line
   vs the beat's target, rhyme letters, detected meter on poetry beats), "Ask your reviewers" (one question, 140 characters,

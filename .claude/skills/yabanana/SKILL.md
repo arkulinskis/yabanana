@@ -121,6 +121,27 @@ Schema Mismatch alert.
   last visit" (`Songs.my_activity(since)`, events on MY songs by OTHER people, max 20, since clamped to 60 days; the
   browser keeps `activitySeen`).
 
+## The December 2026 round (branch `new-dawn`)
+
+- **Saving merges, it never overwrites.** `save_song(song_id, data, base)` gets the words the browser started from; `Merge.py`
+  merges line by line inside one transaction (both versions stay when two people changed the same line) and answers with the
+  `desk` (words, settings, `rev`). `Pages/Editor` keeps `_base` / `_meta`, sends only changed settings, and lays the answer over
+  what was typed meanwhile (`YB.together.rebase` in yb-together.js; the cursor stays). Unsaved words also sit in the browser
+  (`_keep_copy`). Every section has an `id`; `by` = the writer of each line ("" = the owner). Change Merge.py only with its
+  fuzz test in test_server.py.
+- **Write together** (`Together.py`, `Dialogs/Together`, `Pages/Join` = `#join/<code>`): an invite link works once. Editors ask
+  `together_sync` every 3 s (9 s when quiet, never in a hidden tab, never without a co-writer or an open link). Only the owner
+  shares, deletes, invites. Names: `song_dict["with"]`. "Is it my own song?" = `Songs.wrote`, never `owner ==`.
+- **Drafts** (`Drafts.py`, `Dialogs/Drafts`): dated copies, 12 or 200 per song. Wording rule: a dated draft is supporting
+  evidence, NOT a copyright registration; never promise protection.
+- **Takes** (yb-takes.js, `Dialogs/Takes`): recordings stay in the browser (IndexedDB), never uploaded.
+- **Verse machine** (yb-nd.js `YB.machine`, `Components/Machine`, on ND.stage from nd-stage.js): syllables = pads, rhymes = cables,
+  plays the beat. Landing (made-up examples only, never real lyrics; first scene random), Editor, Song page (button).
+- **Bin** (status "trash", 30 days), **Download everything** (`export_songs`), **Follow** (`Follows.py`, Stage rail).
+- **Lifetime $9** (`lifetime_config.py`; off until the App Secret `stripe_secret_key`): more drafts, more co-writers. Bananas,
+  rankings and the Spotlight are never for sale. Reading, restoring and downloading your own words is never locked.
+- New tables: `song_versions`, `song_writers`, `follows`, `lifetime_purchases`; columns `songs.co / invite / rev`.
+
 ## How things are done here
 
 The template-forms rules apply (one Form per page with the Shell layout, RepeatingPanel + `Items/` for lists, `Dialogs/`

@@ -24,7 +24,7 @@
     const tick = $('.au-card input[type=checkbox]'); if (tick && !tick.checked) tick.click();
     $$('.anvil-role-btn-block button').find((b) => /Create account/.test(b.textContent)).click();
     await until(() => location.hash === '#home' && window.UI_READY, 'home', 60000);
-    await go('#studio/new', () => $$('.sd-pick button').length === 3);
+    await go('#studio/new', () => $$('.sd-pick button[data-new]').length === 3);
     $('.sd-pick button[data-new="rap"]').click();
     await until(() => /^#studio\/./.test(location.hash) && location.hash !== '#studio/new' && window.UI_READY && $$('.sd-sec').length === 2, 'editor', 60000);
     const editor = location.hash, id = decodeURIComponent(editor.split('/')[1]);

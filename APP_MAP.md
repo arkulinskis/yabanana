@@ -34,6 +34,8 @@ around them with an offset instead of whole files.
 - **New columns/table (2026-11-20)**: songs.ask, reviews.rework_line, table challenge_entries: always through
   C.col / C.set_col / C.table so the live app works before the Schema Mismatch is accepted.
 - The Studio's "New since your last visit" keeps the last visit in the browser (state.store "activitySeen"), not on the server.
+- **Saving merges by line** (Merge.py + YB.together.rebase); writing together: Together.py, Dialogs/Together, Pages/Join; drafts:
+  Drafts.py; takes stay on the device (yb-takes.js); 3D Verse machine: yb-nd.js + Components/Machine. See the skill, "December 2026".
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)

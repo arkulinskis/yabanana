@@ -529,8 +529,9 @@ html.ui-modal-open { overflow: hidden; }
 .lp-rig.sc-pop .lp-tabs button.on { background: var(--s-pop); color: #1d1830; }
 .ui-dark .lp-rig.sc-poetry .lp-tabs button.on { color: #1d1830; }
 .lp-try { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
-.lp-try .anvil-role-lp-try-box { flex: 1 1 280px; min-width: 0; width: auto; font: 400 1.25rem/1.4 var(--font-lyric); border: 0; border-bottom: 3px solid var(--c-edge); border-radius: 0; background: transparent;
-  padding: 8px 2px; box-shadow: none; }
+.lp-try .anvil-role-lp-try-box { flex: 1 1 280px; min-width: 0; width: auto; font: 400 1.25rem/1.4 var(--font-lyric); border: 0 !important; border-bottom: 3px solid var(--c-ink) !important; border-radius: 0 !important; background: transparent !important;
+  padding: 8px 2px !important; box-shadow: none !important; }
+.lp-hero h1 .nb { white-space: nowrap; }
 .lp-section { padding: clamp(40px, 6vw, 76px) 0; }
 .lp-section .ui-wrap { padding-top: 0; padding-bottom: 0; }
 .ui .lp-h { font-size: clamp(1.9rem, 4vw, 2.9rem); margin-bottom: 24px; letter-spacing: -.03em; }
@@ -1508,7 +1509,7 @@ a.anvil-role-cg-week-link { font: 800 1.05rem/1.25 var(--font-display); }
 .anvil-role-df-list > div { max-height: 380px; overflow-y: auto; }
 .df-row { padding: 10px 10px; border-bottom: 1px solid var(--c-line); border-radius: 8px; }
 .df-row.open { background: var(--c-brand-soft); }
-.anvil-role-df-open > button { border: 0; background: none; padding: 4px 0; margin: 0; font: 700 1rem/1.3 var(--font-body); color: var(--c-ink); text-align: left; cursor: pointer; text-decoration: underline;
+.anvil-role-df-open > button { border: 0; background: none; padding: 4px 0; margin: 0; font: 700 1rem/1.3 var(--font-body); color: var(--c-ink); text-align: left; justify-content: flex-start; display: block; cursor: pointer; text-decoration: underline;
   text-decoration-color: var(--c-brand); text-decoration-thickness: 2px; text-underline-offset: 3px; min-height: 28px; box-shadow: none; white-space: normal; }
 .anvil-role-df-title { font: 700 1.3rem/1.2 var(--font-display); overflow-wrap: anywhere; }
 .df-words { font: 400 1.05rem/1.5 var(--font-lyric); max-height: 330px; overflow-y: auto; margin: 10px 0 14px; }
@@ -1549,3 +1550,9 @@ a.anvil-role-cg-week-link { font: 800 1.05rem/1.25 var(--font-display); }
 .wr-head { background: none; border: 0; box-shadow: none; padding: 0 0 8px; overflow: visible; }
 .wr-head::after { display: none; }
 .anvil-role-wr-word { font-size: .8rem; color: var(--c-muted); }
+.ui-dark .sd-help { background: var(--c-surface); }
+.anvil-modal:focus, .anvil-modal:focus-visible, .anvil-modal-dialog:focus-visible, .modal:focus-visible, .modal-dialog:focus-visible { outline: 0; }   /* the dialog takes focus itself: ring only on its controls */
+/* Anvil pads the text of Links and Labels by 7px: buttons and badges made of them keep the size of their neighbours */
+a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { padding-block: 0 !important; }
+.sd-bar .anvil-role-btn > button { min-height: 38px; padding: 7px 13px; font-size: .9rem; }
+.sd-bar { gap: 8px; }

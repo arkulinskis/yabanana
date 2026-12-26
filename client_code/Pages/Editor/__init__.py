@@ -83,7 +83,7 @@ class Editor(EditorTemplate):
         self.helper.scene = self.song["scene"]
         self._base = [dict(x) for x in self.song["sections"]]
         self._meta = {k: self.song.get(k) for k in FIELDS}
-        self.machine_part.visible = bool(state.store_get("machineOpen", True))
+        self.machine_part.visible = bool(state.store_get("machineOpen", window.innerWidth >= 720))  # phones: words first
         self._draw_machine_button()
         self._put_back()
         if state.store_get("previewOpen"):
