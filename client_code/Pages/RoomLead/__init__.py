@@ -224,7 +224,7 @@ class RoomLead(RoomLeadTemplate):
     # ---------------------------------------------------------------- the booklet
     def _booklet(self):
         r = self.room
-        return yb.to_js({"title": r["title"], "theme": r["theme"], "leader": r["leader"], "date": state.short_date(r["created"]) + " " + r["created"][:4],
+        return yb.to_js({"title": r["title"], "theme": r["theme"], "leader": r["leader"], "date": str(window.eval("new Date().toLocaleDateString(%s, {day: 'numeric', month: 'long', year: 'numeric'})" % ("'fr-CA'" if r["lang"] == "fr" else "undefined"))),
                          "lang": r["lang"], "verses": [{"name": p["name"] if self.names_box.checked else "", "text": p["text"]}
                                                        for p in r["people"] if p["shown"]]})
 

@@ -142,6 +142,27 @@ Schema Mismatch alert.
   rankings and the Spotlight are never for sale. Reading, restoring and downloading your own words is never locked.
 - New tables: `song_versions`, `song_writers`, `follows`, `lifetime_purchases`; columns `songs.co / invite / rev`.
 
+### Round 2 of `new-dawn` (the ten board ideas, 2026-12-26)
+
+- **TransactionConflict must never be swallowed**: `C.col` / `C.set_col` / `C.row_by_id` re-raise it, and writes that can meet go through
+  `C.again(fn, *args)` (8 tries). Read rows again inside the transaction with `get_by_id`.
+- **Workshop rooms** (`Rooms.py`, `WordFilter.py`; `Pages/Rooms`, `Pages/RoomLead` = `#rooms/<id>`, `Pages/Room` = `#room/<code>`,
+  `Components/RoomForm`, yb-room.js): lobby -> writing -> review -> show -> closed, decided by the server. Guests have no account: a random
+  pass in their browser, only its hash in `room_people`. The leader's page never shows verse texts during lobby, writing or show
+  unless asked (projector!). Never add: guest emails, recordings, chat, a way onto the Stage. Safety settings stay free. Erasing happens when
+  somebody opens the app (`Rooms.purge` in `get_me`): there is no background job, say so in texts.
+- **WordFilter**: whole words only. A new word goes through the "harmless words" test in test_server.py (assassin, Scunthorpe, p'tits).
+- **Verse for a friend** (`Friend.py`, `Pages/Verse`, a part of `Dialogs/Together`): a friend's lines carry `by = "guest:<name>"` or `"guest:"`.
+- **Language**: `YB.words.setLang`; `router.show` resets it to English before each page, a page with somebody's words sets it from
+  `songs.lang` or `YB.words.langOf`. French engine yb-fr.js + rhymes-fr.txt (built by tools/build_french.py from Lexique 3.83, CC BY-SA 4.0:
+  keep the credit and lexique-license.txt) + slang-fr.json (our own). Test: `node tools/testing/test_french.js`.
+- **Flow map** yb-flow.js · **Say it** yb-voice.js, `Dialogs/SayIt` (Whisper on the device; browser recognition only after the tick) · **Lyric video**
+  yb-video.js, `Dialogs/LyricVideo` · **Redo one bar / speed** in yb-takes.js (`punch`, `bars`, `play(id, cb, speed)`).
+- **Mood packs**: `pack` on a beat in yb-beats.js + `YB.PACKS`, and `PACKS` / `PAID_PACKS` in Songs.py. Listening is always free; `save_song`
+  keeps the words and answers `beat_locked` when a paid beat is refused.
+- **Leader pack** $29 once (`lifetime_config.LEADER*`, `Lifetime.leader`, `lifetime.leader_offer()`): includes the $9; `lifetime_purchases.product`.
+- New tables: `rooms`, `room_people`, `friend_verses`; columns `songs.lang`, `lifetime_purchases.product`.
+
 ## How things are done here
 
 The template-forms rules apply (one Form per page with the Shell layout, RepeatingPanel + `Items/` for lists, `Dialogs/`

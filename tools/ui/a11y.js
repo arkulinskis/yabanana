@@ -9,8 +9,8 @@
    Resolves to {ok, log}. Keep log lines ASCII (the Windows console). */
 (async function () {
   /*AXE*/
-  const PUBLIC = ['#landing', '#home', '#charts', '#charts/reviewed', '#beats', '#lab', '#auth', '#auth/signup'];
-  const MEMBER = ['#home', '#studio', '#studio/new', '#bunch', '#profile'];
+  const PUBLIC = ['#landing', '#home', '#charts', '#charts/reviewed', '#beats', '#lab', '#room', '#auth', '#auth/signup'];
+  const MEMBER = ['#home', '#studio', '#studio/new', '#bunch', '#profile', '#rooms'];
   // plus (below) a song page and a writer page for visitors, and a song in the editor for members
   const log = [], bad = [];
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -120,14 +120,34 @@
     await page('#studio/new', () => $$('.sd-pick button[data-new]').length === 3);
     $('.sd-pick button[data-new="pop"]').click();
     await until(() => /^#studio\/./.test(location.hash) && location.hash !== '#studio/new' && window.UI_READY && $$('.sd-sec').length, 'editor', 40000);
-    await scan(location.hash, () => $$('.sd-sec').length);
+    const editorHash = location.hash;
+    await scan(editorHash, () => $$('.sd-sec').length);
     ok($$('.sd-sec textarea').every((t) => t.getAttribute('aria-label')) && $$('.sd-sec select').every((s) => s.getAttribute('aria-label')),
       'editor: every lyrics box and section picker has a name');
+    // a workshop room: the leader's page with the settings open, the door and the inside
+    await page('#rooms', () => $('.wr-new .anvil-role-btn-lg button'));
+    $('.wr-new .anvil-role-btn-lg button').click();
+    await until(() => /^#rooms\/./.test(location.hash) && window.UI_READY && $('.wr-letters') && $('.wr-letters').textContent, 'a room', 40000);
+    $('.wr-set').open = true;
+    const code = $('.wr-letters').textContent.replace(' ', '');
+    for (const theme of ['light', 'dark']) { window.UI.setTheme(theme); await sleep(900); await axeRun('room leader ' + theme); }
+    await scan('#room/' + code, () => vis($('.anvil-role-wr-namebox')));
+    type($('input.anvil-role-wr-namebox') || $('.anvil-role-wr-namebox input'), 'Leo');
+    $$('.wr-door button').filter(vis).find((b) => /Come in/.test(b.textContent)).click();
+    await until(() => vis($('.wr-wait')), 'inside the room');
+    for (const theme of ['light', 'dark']) { window.UI.setTheme(theme); await sleep(900); await axeRun('room guest ' + theme); }
+    window.UI.setTheme('auto');
+    await page(editorHash, () => $$('.sd-sec').length);
+    $$('.sd-preview').forEach((d) => { if (/Flow map/.test(d.textContent)) d.open = true; });
     // the editor's dialogs
     type($('.sd-sec textarea'), 'I left the porch light on for you\nand the moths held a meeting about it');
     await until(() => /^Saved/.test($('.sd-save').textContent.trim()), 'saved');
-    for (const name of ['Write together', 'Drafts', 'Record a take']) {
-      $$('.sd-bar .anvil-role-btn button').find((b) => b.textContent.trim() === name).click();
+    for (const theme of ['light', 'dark']) { window.UI.setTheme(theme); await sleep(900); await axeRun('flow map ' + theme); }
+    window.UI.setTheme('auto');
+    for (const name of ['Write together', 'Drafts', 'Record a take', 'Say it', 'More for this song', 'Make a lyric video']) {
+      if (name === 'Make a lyric video') { $('.sd-bar .anvil-role-ic-more button').click(); await until(() => vis($('.yb-more')), 'More'); await sleep(500); }
+      $$('.sd-bar button, .sd-add button, .yb-more button').find((b) => b.textContent.trim() === name).click();
+      if (name === 'Make a lyric video') await until(() => vis($('.yb-video')) && !vis($('.yb-more')), 'video');
       const dlg = () => $$('.dlg-h, .modal h2').find(vis);
       await until(dlg, name);
       await sleep(700);

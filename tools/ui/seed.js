@@ -40,7 +40,13 @@
     await go(other, () => $('.sg-actions .anvil-role-yb-up button'));
     const up = $('.sg-actions .anvil-role-yb-up button');
     if (up.getAttribute('aria-pressed') !== 'true') { up.click(); await until(() => up.getAttribute('aria-pressed') === 'true', 'upvoted'); }
-    window.SEED = { home: '#home', editor: editor, song: '#song/' + encodeURIComponent(id), other: other };
+    // a workshop room (the leader's page and the door) and a verse for a friend
+    await go('#rooms', () => $('.wr-new .anvil-role-btn-lg button'));
+    type($('.wr-new input'), 'Tuesday writing club'); type($('.wr-new textarea'), 'The sound of your street at six in the morning');
+    $('.wr-new .anvil-role-btn-lg button').click();
+    await until(() => /^#rooms\/./.test(location.hash) && window.UI_READY && $('.wr-letters') && $('.wr-letters').textContent, 'a room', 60000);
+    const lead = location.hash, code = $('.wr-letters').textContent.replace(' ', '');
+    window.SEED = { home: '#home', editor: editor, song: '#song/' + encodeURIComponent(id), other: other, lead: lead, room: '#room/' + code };
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

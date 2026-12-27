@@ -53,9 +53,20 @@ and Perform mode).
   A dated draft is supporting evidence, not a copyright registration.
 - **Record a take**: count-in, the words line by line, line your voice up with the beat, save as WAV. Recordings never leave
   the device.
+- **Workshop rooms** (`#rooms`; people join at `#room` with a code): a leader picks theme, beat and time, everybody writes on their
+  own device without an account, the leader reads the verses first and then shows them all together; booklet to print or
+  download. Teacher settings: word filter (English, French, your own words), names on or off, automatic erasing.
+- **Verse for a friend** (`#verse/<code>`): send four bars, a friend writes the next four without an account, you decide.
+- **Say it**: freestyle and get lines to edit. The speech model runs in your browser; the browser's own recognition only after a yes.
+- **French**: rhymes by sound (riche, suffisante, pauvre), slang marked by region, syllables with the silent e explained.
+- **Flow map**: syllables per bar and where there is room to breathe at your pace.
+- **Redo one bar** of a take, **practice speeds** (85, 70, 50 %, same pitch) and a **lyric video** (MP4 made in the browser: Chrome
+  and Edge on a computer or Android).
+- **Beat packs by mood**: After Hours (free), Block Party and Thunder. All written in this app's code, no samples.
 - **Bin and downloads**: deleted songs wait 30 days; "Download everything" saves the notebook as text.
 - **Follow writers**: their new songs show up on your Stage.
-- **Lifetime access** ($9 once, off until a Stripe key is set): 200 drafts per song instead of 12, 3 co-writers instead of 1.
+- **Lifetime access** ($9 once, off until a Stripe key is set): 200 drafts per song instead of 12, 3 co-writers instead of 1,
+  two more beat packs. **Leader pack** ($29 once, $20 with lifetime access): rooms for 40 people instead of 8, 10 open instead of 1.
   Bananas and rankings can't be bought.
 - **Editor** (`#studio/<id>`): title, scene, mood, beat picker (12 beats, preview each), tempo, bars per line, step lights,
   sections (Verse, Chorus, Hook, Bridge, Stanza…; move, repeat, delete), a **flow strip** under each section (syllables per line

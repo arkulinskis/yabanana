@@ -1659,6 +1659,7 @@ a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { pad
 textarea.anvil-role-wr-page-text, .anvil-role-wr-page-text textarea { font: 500 1.3rem/1.6 var(--font-lyric); }
 .page-room .ui-nav, .page-room .ui-header-right, .page-room .ui-tabbar, .page-room .ui-footer-links > a, .page-room .ui-footer-org { display: none; }   /* a class: no way from here to the public Stage */
 .fv-lines { font: 600 1.3rem/1.6 var(--font-lyric); border-left: 5px solid var(--c-brand); padding-left: 14px; margin: 0 0 14px; overflow-wrap: anywhere; } .fv-lines p { margin: 0; }
+.fv-page .ui-empty .ui-row { justify-content: center; }
 .fv-desk { margin-top: 22px; } .fv-name { max-width: 340px; margin: 18px 0 10px; } .fv-acts { margin-top: 16px; }
 @media (max-width: 760px) { .wr-desk { grid-template-columns: minmax(0, 1fr); } .wr-board { padding: 20px; } }
 
@@ -1671,8 +1672,9 @@ textarea.anvil-role-wr-page-text, .anvil-role-wr-page-text textarea { font: 500 
 .sy-way { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; cursor: pointer; } .sy-way b { display: block; } .sy-way input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--c-accent); }
 .anvil-role-sy-live { font: 600 1.5rem/1.3 var(--font-lyric); } .yb-say .tk-level { margin: 0 auto; }
 .lv-grid { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
-.lv-screen canvas { display: block; width: 100%; height: auto; border-radius: 14px; } .lv-screen.wide { grid-column: 1 / -1; }
-.lv-side { display: grid; gap: 14px; } .lv-side .grp { display: grid; gap: 6px; justify-items: start; } .lv-screen.wide + .lv-side { grid-column: 1 / -1; }
+.lv-screen canvas { display: block; width: 100%; height: auto; border-radius: 14px; }
+.lv-grid.wide { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.lv-side { display: grid; gap: 14px; } .lv-side .grp { display: grid; gap: 6px; justify-items: start; }
 .lv-bar { height: 12px; border-radius: 6px; background: var(--c-surface-2); overflow: hidden; } .lv-bar em { display: block; height: 100%; width: 0; background: var(--c-good); }
-@media (max-width: 620px) { .lv-grid { grid-template-columns: minmax(0, 1fr); } .lv-screen:not(.wide) { max-width: 210px; } }
+@media (max-width: 620px) { .lv-grid, .lv-grid.wide { grid-template-columns: minmax(0, 1fr); } .lv-grid:not(.wide) .lv-screen { max-width: 210px; } }
 .mo-list { display: grid; gap: 10px; justify-items: start; }

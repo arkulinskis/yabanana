@@ -25,7 +25,7 @@
     log.push((w > vw + 1 ? 'WIDE ' : 'ok   ') + hash + ' (' + w + ')');
   }
   try {
-    for (const h of ['#landing', '#home', '#charts', '#charts/reviewed/pop', '#beats', '#lab', '#auth', '#auth/signup']) await check(h);
+    for (const h of ['#landing', '#home', '#charts', '#charts/reviewed/pop', '#beats', '#lab', '#room', '#auth', '#auth/signup']) await check(h);
     await check('#home', () => $$('.yb-card h3 a').length);
     const song = $('.yb-card h3 a').getAttribute('href');
     await check(song, () => $('.yb-lyrics'));
@@ -43,7 +43,15 @@
       const tb = $('.ui-tabbar');
       if (!tb || tb.getBoundingClientRect().height < 20) bad.push('the phone tab bar is missing');
     }
-    for (const h of ['#home', '#studio', '#studio/new', '#bunch', '#profile', song]) await check(h);
+    for (const h of ['#home', '#studio', '#studio/new', '#bunch', '#profile', '#rooms', song]) await check(h);
+    // a workshop room: the leader's page and the door for guests
+    location.hash = '#rooms';
+    await until(() => window.UI_READY && $('.wr-new .anvil-role-btn-lg button'), 'rooms');
+    $('.wr-new .anvil-role-btn-lg button').click();
+    await until(() => /^#rooms\/./.test(location.hash) && window.UI_READY && $('.wr-letters') && $('.wr-letters').textContent, 'a room', 40000);
+    const code = $('.wr-letters').textContent.replace(' ', '');
+    await check(location.hash, () => $('.wr-letters'));
+    await check('#room/' + code, () => $('.anvil-role-wr-namebox'));
     // a song in the editor, with the helper sheet opened
     location.hash = '#studio/new';
     await until(() => window.UI_READY && $$('.sd-pick button[data-new]').length === 3, 'new song');

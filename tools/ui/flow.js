@@ -195,7 +195,7 @@
     await click('.sd-ctl .ui-seg button', 'Pop');
     await until(() => $$('.sd-sec.sc-pop').length === 2, 'pop scene');
     ok(true, 'editor: the scene switch recolours the sections');
-    $('.sd-preview:not(.sd-written) summary').click();
+    $$('.sd-preview summary').find((s) => /Rhyme map/.test(s.textContent)).click();
     await until(() => $('.sd-preview .yb-lyrics .lt'), 'rhyme map preview');
     ok(true, 'editor: the rhyme map preview');
     // the machine has its own play button; hide it to get the plain one
@@ -283,7 +283,9 @@
 
     // ---------------------------------------------------------------- clean up: delete the song, sign out
     await page(songHash, () => $$('.sd-sec').length);
-    await click('.sd-bar .anvil-role-ic-trash button');
+    await click('.sd-bar .anvil-role-ic-more button');
+    await until(() => $('.yb-more'), 'the More dialog');
+    await click('.yb-more .anvil-role-ic-trash button');
     await confirmWith('Delete');
     await until(() => location.hash === '#studio' && window.UI_READY && $('.nb-head'), 'back in the studio');
     ok(/notebook is empty/.test(txt($('.ui-empty'))), 'editor: Delete removes the song');

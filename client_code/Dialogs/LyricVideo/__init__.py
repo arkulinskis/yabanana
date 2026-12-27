@@ -55,7 +55,7 @@ class LyricVideo(LyricVideoTemplate):
         self.sz_tall.classes["on"], self.sz_wide.classes["on"] = self.shape == "tall", self.shape == "wide"
         for el, v in ((self.lk_night, "night"), (self.lk_cream, "cream"), (self.lk_scene, "scene")):
             el.classes["on"] = self.look == v
-        self.screen.classes["wide"] = self.shape == "wide"
+        self.grid.classes["wide"] = self.shape == "wide"
 
     def _make_plan(self):
         s, i = self.song, self.part_box.selected_value
