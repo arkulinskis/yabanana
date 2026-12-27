@@ -266,7 +266,7 @@ html.ui-modal-open { overflow: hidden; }
 .ui-main { flex: 1; }
 .ui-shell.no-chrome .ui-header, .ui-shell.no-chrome .ui-footer, .ui-shell.no-chrome .ui-tabbar { display: none; }
 .ui-footer { border-top: 1px solid var(--c-line); background: var(--c-surface); }
-.ui-footer-in { max-width: var(--maxw); margin: 0 auto; padding: 32px 24px 40px; display: grid; grid-template-columns: 1fr auto; gap: 18px 24px; align-items: start; }
+.ui-footer-in { max-width: var(--maxw); margin: 0 auto; padding: 32px 24px 40px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px 24px; align-items: start; }
 .ui-footer-brand p { margin: 8px 0 0; }
 .ui-footer-links { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: flex-end; }
 .ui-footer-links a, .ui-footer-links button { font: 500 .92rem/1.4 var(--font-body); color: var(--c-muted); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
@@ -1657,7 +1657,7 @@ a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { pad
 .wr-desk { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 36px; align-items: start; margin-top: 14px; }
 .wr-help .yb-help-body { max-height: 340px; }
 textarea.anvil-role-wr-page-text, .anvil-role-wr-page-text textarea { font: 500 1.3rem/1.6 var(--font-lyric); }
-.page-room .ui-nav, .page-room .ui-header-right, .page-room .ui-tabbar, .page-room .ui-footer-links > a, .page-room .ui-footer-org { display: none; }   /* a class: no way from here to the public Stage */
+.page-room .ui-nav, .page-room .ui-header-right, .page-room .ui-tabbar, .page-room .ui-footer-links > a, .page-room .ui-footer-org { display: none !important; }   /* a class: no way from here to the public Stage */
 .fv-lines { font: 600 1.3rem/1.6 var(--font-lyric); border-left: 5px solid var(--c-brand); padding-left: 14px; margin: 0 0 14px; overflow-wrap: anywhere; } .fv-lines p { margin: 0; }
 .fv-page .ui-empty .ui-row { justify-content: center; }
 .fv-desk { margin-top: 22px; } .fv-name { max-width: 340px; margin: 18px 0 10px; } .fv-acts { margin-top: 16px; }
@@ -1678,3 +1678,6 @@ textarea.anvil-role-wr-page-text, .anvil-role-wr-page-text textarea { font: 500 
 .lv-bar { height: 12px; border-radius: 6px; background: var(--c-surface-2); overflow: hidden; } .lv-bar em { display: block; height: 100%; width: 0; background: var(--c-good); }
 @media (max-width: 620px) { .lv-grid, .lv-grid.wide { grid-template-columns: minmax(0, 1fr); } .lv-grid:not(.wide) .lv-screen { max-width: 210px; } }
 .mo-list { display: grid; gap: 10px; justify-items: start; }
+.wr-opts .grp { display: grid; grid-template-rows: auto 46px; gap: 6px; align-items: center; margin: 0; }
+.wr-opts .grp > * { margin-top: 0; margin-bottom: 0; }
+.wr-opts .grp .anvil-component, .wr-opts .grp select, .wr-opts .grp .btn { margin-top: 0; margin-bottom: 0; }
