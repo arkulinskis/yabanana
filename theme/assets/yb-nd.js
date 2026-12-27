@@ -37,11 +37,11 @@
 
   /* One line -> words with their syllables: [{t: text with its punctuation, w, n, stress, cls}] */
   function wordsOf(marks) {
-    var out = [], lead = '';
+    var out = [], lead = '', isW = function (m) { return /[A-Za-zÀ-ÿ\u0100-\u017f]/.test(m.w); };
+    var counted = YB.words.words(marks.filter(isW).map(function (m) { return m.w; })), at = 0;
     marks.forEach(function (m) {
-      if (/[A-Za-zÀ-ÿ]/.test(m.w)) {
-        var n = 0, st = '';
-        m.w.split('-').forEach(function (p) { if (!p) return; var s = YB.words.stress(p); st += s; n += s.length; });
+      if (isW(m)) {
+        var c = counted[at++], n = c.n, st = c.stress;
         if (!n) { n = 1; st = 's'; }
         out.push({ t: lead + m.w, w: m.w, n: n, stress: st, cls: m.cls }); lead = '';
       } else {

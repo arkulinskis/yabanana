@@ -15,7 +15,7 @@
     });
     if (!lines.length) { UI.toast('Write a few lines first, then perform them.'); return; }
     var weights = lines.map(function (l) {
-      return (l.text.match(/\S+/g) || []).map(function (w) { return { w: w, n: Math.max(1, YB.words.syllables(w)) }; });
+      return YB.words.beats(l.text).map(function (x) { return { w: x.t, n: Math.max(1, x.n) }; });
     });
     var wrap = document.createElement('div');
     wrap.className = 'ui yb-stage sc-' + esc(song.scene || 'rap');

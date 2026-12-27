@@ -15,14 +15,20 @@ ADMIN_EMAILS = AdminAccess.ADMIN_EMAILS  # from the App Secret `admin_emails`
 def me_dict(user):
     if user is None:
         return None
-    return {"id": user.get_id(), "email": user["email"], "name": C.name_of(user),
-            "is_admin": C.is_admin(user), "joined": C.iso(user["signed_up"]),
+    return {"id": user.get_id(), "email": user["email"], "name": user["display_name"] or (user["email"] or "").split("@")[0].capitalize() or C.NO_NAME,
+            "named": bool(user["display_name"]), "is_admin": C.is_admin(user), "joined": C.iso(user["signed_up"]),
             "scene": user["scene"] or "", "bio": user["bio"] or ""}
 
 
 @anvil.server.callable
 def get_me():
     """The signed-in user (or None). Called when the app starts and after signing in."""
+    try:  # there is no background job: what has run out is erased when somebody opens the app
+        from . import Friend, Rooms
+        Rooms.purge()
+        Friend.purge()
+    except Exception as e:
+        print("purge failed: %r" % (e,))
     user = anvil.users.get_user()
     if user is None:
         return None

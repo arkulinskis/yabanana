@@ -1,0 +1,13 @@
+rhymes-fr.txt is adapted from Lexique 3.83
+https://www.lexique.org   (source file: http://www.lexique.org/databases/Lexique383/Lexique383.tsv)
+Authors: Boris New, Christophe Pallier, Ronald Peereman, Sophie Dufour, Christian Lachaud and others.
+Reference: New, B., Pallier, C., Brysbaert, M., Ferrand, L. (2004). Lexique 2: A New French Lexical Database.
+Behavior Research Methods, Instruments, & Computers, 36 (3), 516-524.
+
+Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes made for Yabanana: only the spelling and one pronunciation of the 36,000 most frequent forms were kept,
+sorted by how common they are, and a few pronunciations were corrected (tools/build_french.py). rhymes-fr.txt is shared under the same licence, CC BY-SA 4.0:
+you may copy, change and share it, also commercially, with credit and under the same licence.
+The licence covers this word list only, not the app and not anything written with it.

@@ -484,6 +484,227 @@ as_user(ana)
 assert [s["id"] for s in call("get_stage")["following"]] == [bs]
 assert ok(call("toggle_follow", bob.get_id()))["follow"]["following"] is False and call("get_stage")["following"] == []
 
+# ---------------------------------------------------------------------------------- round 2: names, languages, mood packs
+zed = person("zed.secret@example.com")
+as_user(zed)
+assert call("get_me")["name"] == "Zed.secret" and call("get_me")["named"] is False, "your own page may use your own address"
+zs = ok(call("create_song", "rap", "Quiet", [{"kind": "Verse", "text": "one line\nand another"}]))["song"]["id"]
+ok(call("set_published", zs, True))
+as_user(None)
+g = ok(call("get_song", zs))
+assert g["song"]["author"]["name"] == "A Yabanana writer" and "zed" not in json.dumps(g).lower(), "never a name out of an address"
+assert "zed" not in M["SongLinks"].song_html(T.songs.get_by_id(zs), "x").lower()
+as_user(zed)
+assert ok(call("save_song", zs, {"lang": "fr"}))["desk"]["lang"] == "fr" and ok(call("get_draft", zs))["song"]["lang"] == "fr"
+assert ok(call("save_song", zs, {"lang": "xx"}))["desk"]["lang"] == "fr"
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_123"
+r = ok(call("save_song", zs, {"beat": "undertow", "bpm": 136, "sections": [{"kind": "Verse", "text": "one line\nand another\nthird"}]}))
+assert r["beat_locked"] and r["desk"]["beat"] == "boombap" and r["desk"]["bpm"] == 90 and "third" in r["desk"]["sections"][0]["text"], "words saved, beat kept"
+assert ok(call("save_song", zs, {"beat": "nightbus"}))["desk"]["beat"] == "nightbus", "the first pack is free"
+T.songs.get_by_id(zs)["beat"] = "undertow"
+assert not ok(call("save_song", zs, {"beat": "undertow", "bpm": 130}))["beat_locked"], "a beat that is in the song stays usable"
+anvil.secrets.SECRETS["stripe_secret_key"] = ""
+assert ok(call("save_song", zs, {"beat": "ironworks"}))["desk"]["beat"] == "ironworks", "gate off: all free"
+ok(call("set_published", zs, False))
+
+# ---------------------------------------------------------------------------------- the word filter
+F = M["WordFilter"]
+for t in ("class assessment in Scunthorpe", "a cockpit, a peacock and Dickens", "the shiitake was bitter", "140 thoughts on the 5th floor", "pass the glass"):
+    assert F.find(t, "en") == [], (t, F.find(t, "en"))
+for t in ("le concours de circonstances", "je suis en retard", "les p'tits chats dans la constitution", "la reconnaissance, le calcul", "il habite ici", "une dispute", "la concierge"):
+    assert F.find(t, "fr") == [], (t, F.find(t, "fr"))
+for t in ("con artist", "a bite of cake", "the chalice"):
+    assert F.find(t, "en") == [], t
+for t in ("what the FUCK", "sh1t", "a$$ kicked", "fuuuuck", "f*ck", "f u c k", "f.u.c.k off", "bitches!", "putain"):
+    assert F.find(t, "en"), t
+for t in ("Tabarnak!", "câlice", "PUTAIN", "des connards", "enculé", "p.u.t.e"):
+    assert F.find(t, "fr"), t
+assert F.find("banana split", "en", add=["banana"]) == ["banana"] and F.find("shit", "en", off=["shit"]) == []
+
+# ---------------------------------------------------------------------------------- workshop rooms
+def guest(key):
+    anvil.users.CURRENT[0] = None
+    anvil.server.session.use("guest-" + key)
+
+as_user(None)
+for fn, args in (("rooms_home", ()), ("room_create", ({},)), ("room_lead", ("x",)), ("room_set", ("x", {})), ("room_step", ("x", "show")),
+                 ("room_verse", ("x", "y", "show")), ("room_delete", ("x",)), ("room_words", ("fr",)), ("friend_list", ("x",)), ("friend_send", ("x", [])),
+                 ("friend_close", ("x",)), ("friend_decide", ("x", True))):
+    assert denied(fn, *args), fn
+as_user(ana)
+rid = ok(call("room_create", {"title": "Class 8B", "theme": "Rain", "beat": "undertow", "minutes": 5, "lines": 4, "bpm": 9999}, {"leader": "Ms A", "lang": "en"}))["id"]
+room = ok(call("room_lead", rid))["room"]
+code = room["code"]
+assert len(code) == 8 and room["status"] == "lobby" and room["bpm"] == 180 and room["opts"]["filter"] and room["opts"]["days"] == 7
+as_user(bob)
+for fn, args in (("room_lead", (rid,)), ("room_set", (rid, {"title": "x"})), ("room_step", (rid, "start")), ("room_delete", (rid,)), ("room_verse", (rid, "x", "hide"))):
+    bad(call(fn, *args), fn)
+assert call("rooms_home")["rooms"] == [], "other members don't see the room"
+guest("a")
+look = ok(call("room_look", code[:4].upper() + " " + code[4:]))
+assert look["title"] == "Class 8B" and look["leader"] == "Ms A" and "@" not in json.dumps(look) and "people" not in look
+bad(call("room_look", "aaaaaaaa"))
+for n in ("x", "me@home.com", "call 5145551234", "fuck", "A very long name with a surname in it"):
+    bad(call("room_join", code, n), n)
+ta = ok(call("room_join", code, "Léa"))["token"]
+guest("b")
+tb = ok(call("room_join", code, "léa"))["token"]
+v = ok(call("room_me", tb, True))["room"]
+assert v["me"]["name"] == "léa 2" and v["n"] == 2 and "verses" not in v and "Léa" not in json.dumps(v, ensure_ascii=False), "guests don't see each other"
+assert "verse" not in json.dumps(v) and v["skip"]
+bad(call("room_write", ta, "too early"))
+as_user(ana)
+ok(call("room_step", rid, "start"))
+bad(call("room_step", rid, "start"), "twice")
+assert ok(call("room_set", rid, {"theme": "changed"}))["room"]["theme"] == "Rain", "the task stays once people write"
+guest("a")
+ok(call("room_write", ta, "rain on the roof\nI wrote a poof", True))
+guest("b")
+ok(call("room_write", tb, "this is shit\nall of it"))
+assert "verses" not in call("room_me", tb)["room"]
+assert "shit" not in json.dumps(call("room_me", tb)), "the filter's finding is for the leader"
+as_user(ana)
+ppl = {p["name"]: p for p in ok(call("room_lead", rid))["room"]["people"]}
+assert ppl["Léa"]["shown"] and ppl["Léa"]["done"] and ppl["léa 2"]["held"] and ppl["léa 2"]["hits"] == ["shit"] and not ppl["léa 2"]["shown"]
+ok(call("room_step", rid, "show"))
+guest("a")
+v = ok(call("room_me", ta))["room"]
+assert [x["name"] for x in v["verses"]] == ["Léa"] and v["verses"][0]["mine"] and v["me"]["shown"]
+bad(call("room_write", ta, "after the end"))
+as_user(ana)
+ok(call("room_verse", rid, ppl["léa 2"]["id"], "show"))
+ok(call("room_verse", rid, ppl["Léa"]["id"], "hide"))
+guest("a")
+v = ok(call("room_me", ta))["room"]
+assert [x["name"] for x in v["verses"]] == ["léa 2"] and v["me"]["shown"] is False
+as_user(ana)
+ok(call("room_set", rid, None, {"names": False}))
+guest("a")
+assert [x["name"] for x in call("room_me", ta)["room"]["verses"]] == [""], "without names"
+as_user(ana)
+assert ok(call("room_set", rid, None, {"add": "roof, Poof!"}))["room"]["opts"]["add"] == ["roof", "poof"]
+assert [p for p in call("room_lead", rid)["room"]["people"] if p["name"] == "Léa"][0]["held"], "a changed list looks at written verses again"
+# time is up by itself, two more minutes, the locked door, removing someone
+ok(call("room_step", rid, "back"))
+ok(call("room_step", rid, "more"))
+row = T.rooms.search(code=code)[0]
+row["ends"] = now - dt.timedelta(minutes=1)
+assert ok(call("room_lead", rid))["room"]["status"] == "review"
+guest("a")
+r = bad(call("room_write", ta, "late"))
+assert r["over"]
+bad(call("room_join", code, "Late"))
+as_user(ana)
+ok(call("room_step", rid, "more"))
+ok(call("room_set", rid, {"locked": True}))
+guest("c")
+bad(call("room_join", code, "Cleo"), "door closed")
+as_user(ana)
+ok(call("room_set", rid, {"locked": False}))
+ok(call("room_verse", rid, ppl["Léa"]["id"], "remove"))
+guest("a")
+assert call("room_me", ta)["gone"] and call("room_write", ta, "x")["gone"] and call("room_me", "x" * 30)["gone"] and call("room_me", None)["gone"]
+# limits with the gate on; the Leader pack
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_123"
+as_user(ana)
+r = bad(call("room_create", {}))
+assert r["locked"], "one open room is free"
+for i in range(7):
+    guest("n%d" % i)
+    ok(call("room_join", code, "Kid %d" % i))
+guest("n9")
+assert "full" in bad(call("room_join", code, "Too many"))["error"], "8 people are free"
+as_user(ana)
+T.lifetime_purchases.add_row(user=ana, status="paid", product="leader", created=now, session="cs_test_l", payment_intent="pi_l")
+assert call("rooms_home")["limits"]["people"] == 40 and M["Lifetime"].unlocked(ana) and call("lifetime_status")["leader"]["has"]
+rid2 = ok(call("room_create", {}))["id"]
+guest("n9")
+ok(call("room_join", code, "Too many"))
+as_user(bob)
+T.lifetime_purchases.add_row(user=bob, status="paid", created=now, session="cs_test_b", payment_intent="pi_b")
+assert call("rooms_home")["limits"]["people"] == 8 and call("lifetime_status")["leader"]["price"] == 20.0, "the difference"
+for r in T.lifetime_purchases.search():
+    r.delete()
+anvil.secrets.SECRETS["stripe_secret_key"] = ""
+# leaving erases; the end of the days: refused at once, erased when somebody opens the app
+guest("b")
+n = len(T.room_people.search())
+ok(call("room_leave", tb))
+assert len(T.room_people.search()) == n - 1 and call("room_me", tb)["gone"]
+guest("n9")
+tz = ok(call("room_join", code, "Zoe"))["token"]
+row["delete_at"] = now - dt.timedelta(seconds=5)
+assert call("room_me", tz)["gone"]
+as_user(ana)
+bad(call("room_lead", rid))
+as_user(None)
+call("get_me")
+assert len(T.rooms.search(code=code)) == 0 and len(T.room_people.search()) == 0, "room, names and verses are erased"
+as_user(ana)
+ok(call("room_delete", rid2))
+assert call("rooms_home")["rooms"] == []
+
+# ---------------------------------------------------------------------------------- verse for a friend
+as_user(ana)
+fs = ok(call("create_song", "rap", "Porch", [{"kind": "Verse", "text": "one\ntwo\nthree\nfour\nfive secret"}]))["song"]["id"]
+as_user(bob)
+bad(call("friend_send", fs, ["one"]))
+bad(call("friend_list", fs))
+as_user(ana)
+bad(call("friend_send", fs, ["not a line of mine"]))
+r = ok(call("friend_send", fs, ["one", "two", "three", "four", "five secret"]))
+fc, vid = r["verses"][0]["code"], r["verses"][0]["id"]
+guest("f")
+o = ok(call("friend_open", fc))
+assert o["lines"] == ["one", "two", "three", "four"] and o["by"] == "Ana" and "secret" not in json.dumps(o) and "@" not in json.dumps(o)
+bad(call("friend_answer", fc, "", "hey"))
+bad(call("friend_answer", fc, "Leo", " \n "))
+bad(call("friend_answer", fc, "Leo", "\n".join("abcdefghijk")))
+ok(call("friend_answer", fc, "Leo+src:x", "five\nsix", True))
+bad(call("friend_answer", fc, "Mia", "me too"), "the first answer wins")
+assert "lines" not in call("friend_open", fc) and "six" not in json.dumps(call("friend_open", fc))
+as_user(bob)
+bad(call("friend_decide", vid, True))
+bad(call("friend_close", vid))
+as_user(ana)
+assert ok(call("get_draft", fs))["song"]["friend"] == 1 and [e for e in call("my_activity")["events"] if e["kind"] == "friend"][0]["who"]["name"] == "Leo src x"
+r = ok(call("friend_decide", vid, True))
+assert r["desk"]["sections"][-1]["text"] == "five\nsix" and r["verses"][0]["status"] == "accepted" and r["verses"][0]["reply"] == ""
+bad(call("friend_decide", vid, True), "once")
+assert {c["names"]: c["lines"] for c in ok(call("get_draft", fs))["song"]["together"]["credits"]} == {"Ana": 5, "Leo src x": 2}
+ok(call("set_published", fs, True))
+guest("f")
+assert [w["name"] for w in ok(call("get_song", fs))["song"]["with"]] == ["Leo src x"] and ok(call("friend_open", fc))["song_id"] == fs
+as_user(ana)
+fc2 = ok(call("friend_send", fs, ["one"]))["verses"][0]["code"]
+guest("f")
+ok(call("friend_answer", fc2, "Mia", "quiet words", False))
+as_user(ana)
+v2 = [v for v in call("friend_list", fs)["verses"] if v["status"] == "answered"][0]
+ok(call("friend_decide", v2["id"], True))
+as_user(None)
+assert "Mia" not in json.dumps(call("get_song", fs)), "no name without the box ticked"
+as_user(ana)
+v3 = ok(call("friend_send", fs, ["two"]))["verses"][0]
+ok(call("friend_close", v3["id"]))
+guest("f")
+bad(call("friend_open", v3["code"]))
+as_user(ana)
+v4 = ok(call("friend_send", fs, ["two"]))["verses"][0]
+guest("f")
+ok(call("friend_answer", v4["code"], "Rude", "rude words"))
+as_user(ana)
+assert ok(call("friend_decide", v4["id"], False))["desk"] is None and "rude" not in json.dumps([dict(r) for r in T.friend_verses.search(status="declined")], default=str).lower()
+v5 = ok(call("friend_send", fs, ["two"]))["verses"][0]
+T.friend_verses.search(code=v5["code"])[0]["until"] = now - dt.timedelta(seconds=1)
+guest("f")
+bad(call("friend_open", v5["code"]))
+call("get_me")
+assert len(T.friend_verses.search(code=v5["code"])) == 0
+as_user(ana)
+ok(call("delete_song", fs))
+assert len(T.friend_verses.search()) == 0
+
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
     as_user(ana)
@@ -495,7 +716,8 @@ if "legal_server" in M:
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "get_stage", "shuffle", "get_song", "get_charts", "get_writer", "legal_state", "legal_accept",
-          "get_challenge", "challenge_banner", "lifetime_status", "lifetime_confirm",}
+          "get_challenge", "challenge_banner", "lifetime_status", "lifetime_confirm",
+          "room_look", "room_join", "room_me", "room_write", "room_leave", "friend_open", "friend_answer"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

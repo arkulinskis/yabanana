@@ -67,12 +67,12 @@
     var lineStart = v.lastIndexOf('\n', s - 1) + 1, line = v.slice(lineStart, (v.indexOf('\n', s) + 1 || v.length + 1) - 1);
     if (!line.trim()) {
       var prev = v.slice(0, Math.max(0, lineStart - 1)).split('\n').filter(function (l) { return l.trim(); }).pop() || '';
-      return (prev.match(/[A-Za-z']+/g) || []).slice(-1)[0] || '';
+      return (prev.match(/[A-Za-z'’À-ÿ\u0100-\u017f]+/g) || []).slice(-1)[0] || '';
     }
-    var left = v.slice(lineStart, s).match(/[A-Za-z']+$/), right = v.slice(s).match(/^[A-Za-z']+/);
+    var left = v.slice(lineStart, s).match(/[A-Za-z'’À-ÿ\u0100-\u017f]+$/), right = v.slice(s).match(/^[A-Za-z'’À-ÿ\u0100-\u017f]+/);
     var w = (left ? left[0] : '') + (right ? right[0] : '');
     if (w) return w;
-    return (v.slice(lineStart, s).match(/[A-Za-z']+/g) || []).slice(-1)[0] || '';
+    return (v.slice(lineStart, s).match(/[A-Za-z'’À-ÿ\u0100-\u017f]+/g) || []).slice(-1)[0] || '';
   };
   YB.autosize = function (ta, min) { ta.style.height = 'auto'; ta.style.height = Math.max(min || 130, ta.scrollHeight + 4) + 'px'; };
 

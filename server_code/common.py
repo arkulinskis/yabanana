@@ -7,12 +7,14 @@ Rules every callable follows:
   - expected problems return C.fail("Message the user can read"); the page shows it
 """
 import datetime as dt
+import random
 import re
+import time
 import typing
 
 import anvil.server
 import anvil.users
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 
 
 def now():
@@ -77,10 +79,26 @@ def require_admin():
     return u
 
 
+NO_NAME = "A Yabanana writer"   # someone who hasn't typed a pen name yet
+
+
 def name_of(user):
+    """The name others see: the pen name this person typed. Never made from their email address."""
     if user is None:
         return "Someone"
-    return user["display_name"] or (user["email"] or "Someone").split("@")[0].capitalize()
+    return user["display_name"] or NO_NAME
+
+
+def again(fn, *args):
+    """Run an @tables.in_transaction function; if several people save at the same moment and Anvil gives up on this one
+    (TransactionConflict, after its own retries), wait a little and try again, so nobody's save disappears."""
+    for n in range(8):
+        try:
+            return fn(*args)
+        except TransactionConflict:
+            if n == 7:
+                raise
+            time.sleep(random.uniform(0.03, 0.12) * (n + 1))
 
 
 def col(row, name, default=None):
@@ -88,6 +106,8 @@ def col(row, name, default=None):
     Schema Mismatch alert): its value, or default if the column is missing."""
     try:
         v = row[name]
+    except TransactionConflict:  # inside a transaction: Anvil must see this one, it is how it knows to try again
+        raise
     except Exception:
         return default
     return default if v is None else v
@@ -98,6 +118,8 @@ def set_col(row, name, value):
     try:
         row[name] = value
         return True
+    except TransactionConflict:
+        raise
     except Exception as e:  # column not created yet, or a real write error: keep it traceable
         print("set_col %s failed: %r" % (name, e))
         return False
@@ -109,6 +131,8 @@ def row_by_id(table, row_id):
         return None
     try:
         return table.get_by_id(row_id)
+    except TransactionConflict:
+        raise
     except Exception:
         return None
 

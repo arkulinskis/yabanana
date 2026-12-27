@@ -310,7 +310,7 @@ def ensure_demo():
     gets them the first time the challenge runs (unless an admin removed the demo)."""
     from . import DemoData
     if C.get_setting("challenge_demo") is None and DemoData.state() == "loaded" and table() is not None:
-        DemoData.load_challenge()
+        C.again(DemoData.first_challenge)
 
 
 # ----------------------------------------------------------------------------------------------- callables

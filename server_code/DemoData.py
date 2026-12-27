@@ -9,6 +9,7 @@ All lyrics here are original and fictional.
 import datetime as dt
 
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 from . import common as C
 
@@ -172,7 +173,20 @@ def state():
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
     if state() == "never":
+        C.again(_first_load)
+
+
+@tables.in_transaction
+def _first_load():
+    """Two first visits at the same moment: the second one looks again inside its transaction and finds it done."""
+    if state() == "never":
         load()
+
+
+@tables.in_transaction
+def first_challenge():
+    if C.get_setting("challenge_demo") is None and state() == "loaded":
+        load_challenge()
 
 
 def _person(name, email, scene=None, bio=None):

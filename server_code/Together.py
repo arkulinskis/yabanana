@@ -13,6 +13,7 @@ import secrets
 
 import anvil.server
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 from . import common as C
 from . import Lifetime
@@ -63,7 +64,7 @@ def credits(r):
         for ln, b in zip(lines, by):
             if ln.strip():
                 who = [i or owner for i in b.split("+")]
-                key = " & ".join(sorted({"the original song" if i == "src" else names.get(i, "a former writer") for i in who}))
+                key = " & ".join(sorted({"the original song" if i == "src" else S.guest_name(i) or names.get(i, "a former writer") for i in who}))
                 n[key] = n.get(key, 0) + 1
     return [{"names": k, "lines": v} for k, v in sorted(n.items(), key=lambda x: (-x[1], x[0]))]
 
@@ -133,8 +134,19 @@ def together_join(code):
         return C.fail("This invite was used already or taken back. Ask for a new link.")
     if S.can_write(r, me):
         return C.ok(song_id=r.get_id())
-    if info(r, me)["full"]:
-        return C.fail("This song is full. Ask %s to make room." % C.name_of(r["owner"]))
+    done = C.again(_join, r.get_id(), code, me, seats(r))
+    return C.ok(song_id=r.get_id()) if done is None else C.fail(done)
+
+
+@tables.in_transaction
+def _join(song_id, code, me, most):
+    """One link, one person: two people pressing Yes at the same moment meet on the song's own row, and the second one
+    finds the code gone. Returns None or an error text."""
+    r = app_tables.songs.get_by_id(song_id)
+    if r is None or C.col(r, "invite", "") != code or r["status"] == S.BIN:
+        return "This invite was used already or taken back. Ask for a new link."
+    if len(people(r, me)) - 1 >= most:
+        return "This song is full. Ask %s to make room." % C.name_of(r["owner"])
     t = app_tables.song_writers
     row = next((w for w in t.search(song=r, user=me)), None)  # someone who left and was invited back
     if row is not None:
@@ -146,7 +158,7 @@ def together_join(code):
     for old in list(app_tables.reviews.search(song=r, author=me)) + list(app_tables.upvotes.search(song=r, user=me)):
         old.delete()
     S.recount(r)
-    return C.ok(song_id=r.get_id())
+    return None
 
 
 @anvil.server.callable(require_user=True)
@@ -164,6 +176,7 @@ def together_leave(song_id, user_id=None):
     return C.ok(together=info(r, me) if S.can_write(r, me) else None)
 
 
+@tables.in_transaction
 def _stamp(r, me, place):
     """ "I'm here, in the chorus." At most one write every STAMP seconds unless the place changed."""
     now = C.now()
@@ -182,7 +195,10 @@ def together_sync(song_id, rev, place=""):
     if r is None or r["status"] == S.BIN or not S.can_write(r, me):
         return {"ok": False, "gone": True, "error": "You're not writing on this song any more. Your words are still on this screen: copy what you need."}
     if S.writer_rows(r):
-        _stamp(r, me, C.text(place, 40))
+        try:
+            _stamp(r, me, C.text(place, 40))
+        except Exception as e:  # "I'm here" is a nicety: the next round writes it
+            print("stamp failed: %r" % (e,))
     out = C.ok(together=info(r, me), rev=C.col(r, "rev", 0))
     if rev != out["rev"]:
         out["desk"] = S.desk(r)

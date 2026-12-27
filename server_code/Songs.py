@@ -22,6 +22,15 @@ SCENES = ("rap", "poetry", "pop")
 # Beat keys (web/pages/_beats.html defines the sound) -> default tempo. Any beat works in any scene.
 BEATS = {"boombap": 90, "trap": 140, "drill": 142, "lofi": 78, "fourfloor": 120, "ballad": 72, "dembow": 96, "disco": 116,
          "iambic": 96, "trochaic": 104, "dactyl": 92, "anapest": 100}
+# The mood packs (theme/assets/yb-beats.js YB.PACKS). Everyone may listen; the PAID ones go into a song with lifetime access.
+PACKS = {"after": {"nightbus": 84, "velvet": 98, "rooftop": 92, "candle": 58},
+         "block": {"sunbounce": 104, "brasslane": 96, "skatefunk": 112, "jumprope": 126},
+         "thunder": {"undertow": 136, "ironworks": 148, "wolfmoon": 76, "lastlight": 88}}
+PAID_PACKS = ("block", "thunder")
+PAID_BEATS = {k for p in PAID_PACKS for k in PACKS[p]}
+for _p in PACKS.values():
+    BEATS.update(_p)
+LANGS = ("en", "fr")  # songs.lang: which rhymes and syllable rules; empty = the browser looks at the words
 DEFAULT_BEAT = {"rap": "boombap", "pop": "fourfloor", "poetry": "iambic"}
 BARS_PER_LINE = {"dactyl": 2}  # beats whose line spans two bars (`lines` in theme/assets/yb-beats.js)
 ASK_MAX = 140  # "Ask your reviewers": the writer's one question, pinned on the song page
@@ -81,13 +90,19 @@ def wrote(r, me):
     return me is not None and (r["owner"] == me or any(w["user"] == me for w in writer_rows(r)))
 
 
+def guest_name(by):
+    """A friend's name on lines that came through "Verse for a friend" (Friend.py): by = "guest:Leo", or "guest:" when the
+    friend didn't want their name on the song."""
+    return (by[6:] or "a friend") if by.startswith("guest:") else ""
+
+
 def co_authors(r):
-    """The names next to the owner's: co-writers, and people who left but still have lines in the song."""
+    """The names next to the owner's: co-writers, people who left but still have lines in the song, and friends who sent
+    lines and said their name may be on it."""
     rows = writer_rows(r)
-    if not rows:
-        return []
     ids = {i for s in (r["sections"] or []) for b in (s.get("by") or []) for i in b.split("+")}
-    return [author(w["user"]) for w in rows if w["user"] != r["owner"] and (not w["left"] or w["user"].get_id() in ids)]
+    return [author(w["user"]) for w in rows if w["user"] != r["owner"] and (not w["left"] or w["user"].get_id() in ids)] + [
+        {"id": None, "name": i[6:], "scene": ""} for i in sorted(ids) if i.startswith("guest:") and i[6:]]
 
 
 def public_songs(scene=None):
@@ -128,6 +143,7 @@ def song_dict(r, me, upvoted=None, full=False, boosts=None):
     if full:
         d["sections"] = [{"kind": s.get("kind") or "Verse", "text": s.get("text") or ""} for s in sections]
         d["rev"] = C.col(r, "rev", 0)
+        d["lang"] = C.col(r, "lang", "")
     return d
 
 
@@ -152,7 +168,7 @@ def recount(song):
 
 
 def delete_children(song):
-    extra = [C.table(n) for n in ("challenge_entries", "song_writers", "song_versions")]
+    extra = [C.table(n) for n in ("challenge_entries", "song_writers", "song_versions", "friend_verses")]
     for t in [app_tables.upvotes, app_tables.reviews, app_tables.promotions, app_tables.reports] + extra:
         if t is None:
             continue
@@ -334,10 +350,11 @@ def get_draft(song_id):
         return C.fail("This song is in the bin. Bring it back from the bottom of your notebook.")
     if r is None or r["status"] == BIN or not can_write(r, me):
         return C.fail("You can only edit your own songs.")
-    from . import Challenges, Together
+    from . import Challenges, Friend, Together
     d = song_dict(r, me, my_upvoted(me), full=True)
     d["sections"] = Merge.with_ids(r["sections"])
     d["together"] = Together.info(r, me)
+    d["friend"] = Friend.waiting(r) if r["owner"] == me else 0
     d["challenge"] = Challenges.draft_info(r)
     return C.ok(song=d)
 
@@ -361,6 +378,8 @@ def _changes(data):
             ch["bpm"] = max(50, min(180, int(data["bpm"])))
         except (TypeError, ValueError):
             pass
+    if data.get("lang") in LANGS:
+        ch["lang"] = data["lang"]
     if "bars_per_line" in data:
         ch["bars_per_line"] = 2 if data["bars_per_line"] == 2 else (0.5 if data["bars_per_line"] == 0.5 else 1)
     return ch
@@ -369,7 +388,8 @@ def _changes(data):
 def desk(r):
     """What an open editor needs to catch up: the words, the settings, the revision."""
     d = {k: r[k] for k in FIELDS}
-    d.update(sections=Merge.with_ids(r["sections"]), rev=C.col(r, "rev", 0), ask=C.col(r, "ask", ""), status=r["status"])
+    d.update(sections=Merge.with_ids(r["sections"]), rev=C.col(r, "rev", 0), ask=C.col(r, "ask", ""), lang=C.col(r, "lang", ""),
+             status=r["status"])
     return d
 
 
@@ -380,6 +400,10 @@ def _store(song_id, me, ch, mine, base):
     r = app_tables.songs.get_by_id(song_id)
     if r is None or r["status"] == BIN:
         return "This song was deleted. Your words are still on this screen: copy them if you need them."
+    if not can_write(r, me):  # taken off the song a moment ago
+        return "You're not writing on this song any more. Your words are still on this screen: copy what you need."
+    ch = dict(ch)  # Anvil may run this function again after a conflict: never change what came in
+    late = {k: ch.pop(k) for k in ("ask", "lang") if k in ch}  # columns the live database may not have yet
     before, clashes = Merge.with_ids(r["sections"]), 0
     if mine is not None:
         mine = mine or [{"kind": "Verse", "text": ""}]
@@ -390,6 +414,8 @@ def _store(song_id, me, ch, mine, base):
             return "A published song needs at least two lines. Unpublish it first to clear it."
         ch["sections"] = new
     r.update(updated=C.now(), **ch)
+    for k, v in late.items():
+        C.set_col(r, k, v)
     C.set_col(r, "rev", (C.col(r, "rev", 0) or 0) + 1)
     return {"desk": desk(r), "clashes": clashes, "before": before}
 
@@ -411,19 +437,46 @@ def save_song(song_id, data, base=None):
         if problem:
             return C.fail(problem)
         mine = clean_sections(data["sections"])
-    done = _store(song_id, me, _changes(data), mine, clean_sections(base, cut=False) if isinstance(base, list) else None)
+    ch = _changes(data)
+    if "ask" in data:
+        ch["ask"] = C.text(data["ask"], ASK_MAX)
+    kept_out = ch.get("beat") in PAID_BEATS and ch["beat"] != r["beat"] and not pack_open(r, me)
+    if kept_out:  # the words are still saved; only the beat stays what it was
+        for k in ("beat", "bpm", "bars_per_line"):
+            ch.pop(k, None)
+    done = C.again(_store, song_id, me, ch, mine, clean_sections(base, cut=False) if isinstance(base, list) else None)
     if isinstance(done, str):
         return C.fail(done)
     r = app_tables.songs.get_by_id(song_id)
     if r is None:
         return C.fail("This song was deleted a moment ago.")
-    if "ask" in data:  # its own statement: the column may not exist live until the schema change is accepted
-        C.set_col(r, "ask", C.text(data["ask"], ASK_MAX))
-        done["desk"]["ask"] = C.col(r, "ask", "")
     if mine is not None:
         from . import Drafts
-        Drafts.after_save(r, me, done["before"])
-    return C.ok(saved=C.iso(r["updated"]), desk=done["desk"], clashes=done["clashes"])
+        try:
+            Drafts.after_save(r, me, done["before"])
+        except Exception as e:  # the song itself is saved: a dated copy that didn't work out must not say otherwise
+            print("Draft after save failed: %r" % (e,))
+    return C.ok(saved=C.iso(r["updated"]), desk=done["desk"], clashes=done["clashes"], beat_locked=kept_out)
+
+
+def pack_open(r, me):
+    """May this song take a beat from a paid pack? The owner's lifetime access or the caller's own."""
+    from . import Lifetime
+    return Lifetime.unlocked(r["owner"]) or Lifetime.unlocked(me)
+
+
+@tables.in_transaction
+def _move(song_id, me, was, **changes):
+    """Change the status of your own song, if it is still in one of the states `was` when it happens."""
+    r = app_tables.songs.get_by_id(song_id)
+    if r is None or r["owner"] != me or r["status"] not in was:
+        return False
+    if changes.get("status") == "published":
+        if len(lines_of(r["sections"])) < 2:
+            return False
+        changes["published"] = r["published"] or C.now()
+    r.update(**changes)
+    return True
 
 
 @anvil.server.callable(require_user=True)
@@ -439,12 +492,13 @@ def set_published(song_id, flag):
             return C.fail("Write at least two lines before you share it.")
         if (r["title"] or "Untitled") == "Untitled":
             return C.fail("Give your song a title before you share it.")
-        r.update(status="published", published=r["published"] or C.now())
+        if not C.again(lambda: _move(song_id, me, ("draft", "published"), status="published")):
+            return C.fail("This song changed a moment ago. Look at it once more, then share it.")
         from . import Drafts
-        Drafts.keep(r, me, "shared")
-    else:
-        r["status"] = "draft"
-    return C.ok(status=r["status"])
+        Drafts.keep(app_tables.songs.get_by_id(song_id), me, "shared")
+    elif not C.again(lambda: _move(song_id, me, ("draft", "published"), status="draft")):
+        return C.fail("This song was deleted a moment ago.")
+    return C.ok(status="published" if flag else "draft")
 
 
 @anvil.server.callable(require_user=True)
@@ -454,7 +508,7 @@ def trash_song(song_id):
     r = C.row_by_id(app_tables.songs, song_id)
     if r is None or r["owner"] != me:
         return C.fail("You can only delete your own songs.")
-    r.update(status=BIN, updated=C.now())
+    C.again(lambda: _move(song_id, me, ("draft", "published"), status=BIN, updated=C.now()))
     return C.ok(days=BIN_DAYS)
 
 
@@ -464,7 +518,7 @@ def restore_song(song_id):
     r = C.row_by_id(app_tables.songs, song_id)
     if r is None or r["owner"] != me or r["status"] != BIN:
         return C.fail("That song isn't in your bin any more.")
-    r.update(status="draft", updated=C.now())
+    C.again(lambda: _move(song_id, me, (BIN,), status="draft", updated=C.now()))
     return C.ok()
 
 
@@ -629,7 +683,8 @@ def my_activity(since=None):
                 continue
             events.append({"kind": "remix", "who": author(x["owner"]), "song": song,
                            "remix": {"id": x.get_id(), "title": x["title"] or "Untitled"}, "when": C.iso(x["published"])})
-    from . import Follows
+    from . import Follows, Friend
+    events += Friend.events(me)
     events += Follows.events(me, t)
     events.sort(key=lambda e: str(e["when"] or ""), reverse=True)
     return {"events": events[:ACTIVITY_MAX], "now": C.iso(now), "since": C.iso(t)}

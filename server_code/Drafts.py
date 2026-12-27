@@ -54,10 +54,19 @@ def limit(r):
 def keep(r, me, kind, name="", sections=None):
     """Save a copy now (sections: other words than the song's current ones). The same words as the newest copy: no second
     copy, but a name or "shared" is noted on it. Returns the row or None (nothing written yet, or the table isn't there)."""
-    t = table()
+    if table() is None:
+        return None
+    return C.again(_keep, r.get_id(), me, kind, name, sections, limit(r))
+
+
+@tables.in_transaction
+def _keep(song_id, me, kind, name, sections, most):
+    t, r = table(), app_tables.songs.get_by_id(song_id)
+    if r is None:
+        return None
     secs = Merge.with_ids(r["sections"] if sections is None else sections)
     n = len(S.lines_of(secs))
-    if t is None or not n:
+    if not n:
         return None
     have = versions(r)
     fp = fingerprint(r["title"], secs)
@@ -69,7 +78,7 @@ def keep(r, me, kind, name="", sections=None):
         return have[0]
     v = t.add_row(song=r, user=me, created=C.now(), kind=kind if have else "first", name=name, title=r["title"] or "Untitled",
                   sections=secs, lines=n, fp=fp)
-    over = len(have) + 1 - limit(r)
+    over = len(have) + 1 - most
     for old in [x for x in reversed(have) if x["kind"] in ("auto", "cut", "restore")]:
         if over <= 0:
             break
@@ -170,9 +179,9 @@ def draft_keep(song_id, name=""):
 
 
 @tables.in_transaction
-def _bring_back(song_id, sections, title):
+def _bring_back(song_id, me, sections, title):
     r = app_tables.songs.get_by_id(song_id)
-    if r is None:
+    if r is None or r["status"] == S.BIN or not S.can_write(r, me):
         return None
     if r["status"] == "published" and len(S.lines_of(sections)) < 2:
         return None
@@ -190,9 +199,9 @@ def draft_restore(version_id):
         return C.fail("That draft isn't here any more.")
     r, sections, title = v["song"], v["sections"], v["title"] or "Untitled"
     keep(r, me, "restore")
-    desk = _bring_back(r.get_id(), sections, title)
+    desk = C.again(_bring_back, r.get_id(), me, sections, title)
     if desk is None:
-        return C.fail("That draft has fewer than two lines, and this song is on the Stage. Unpublish it first.")
+        return C.fail("That draft couldn't come back. If this song is on the Stage and the draft has fewer than two lines, take it off the Stage first.")
     return C.ok(desk=desk)
 
 
