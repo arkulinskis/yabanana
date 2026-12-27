@@ -165,6 +165,16 @@ def _take(verse_id, me):
     return S.desk(r)
 
 
+@tables.in_transaction
+def _decline(verse_id):
+    """What they wrote is erased; the row only says "not this time" until it expires. Not when a yes came first (another tab)."""
+    v = C.row_by_id(table(), verse_id)
+    if v is None or v["status"] != "answered":
+        return False
+    v.update(status="declined", reply="", name="")
+    return True
+
+
 @anvil.server.callable(require_user=True)
 def friend_decide(verse_id, yes):
     me = C.require_user()
@@ -180,8 +190,8 @@ def friend_decide(verse_id, yes):
             return C.fail("The song has no room for another verse. Make some room, then take it.")
         if desk is None:
             return C.fail("That verse isn't here any more.")
-    else:  # what they wrote is erased; the row only says "not this time" until it expires
-        v.update(status="declined", reply="", name="")
+    elif not C.again(_decline, verse_id):
+        return C.fail("That verse isn't here any more.")
     return dict(friend_list(song), desk=desk)
 
 
