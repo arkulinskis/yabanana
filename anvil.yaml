@@ -998,14 +998,18 @@ native_deps:
     <link rel="stylesheet" href="_/theme/app.css?v=056072ca2f">
     <script src="_/theme/app-kit.js?v=5b8ce27382"></script>
     <!-- the JavaScript engines: beat synth + player, rhyme dictionary + helper panel, lyrics drawing, Perform mode, lyric cards -->
-    <script src="_/theme/yb-beats.js?v=930f7a427e"></script>
+    <script src="_/theme/yb-beats.js?v=71c15b68b1"></script>
+    <script src="_/theme/yb-fr.js?v=1fcff480ee"></script>
     <script src="_/theme/yb-words.js?v=da933dbf8d"></script>
     <script src="_/theme/yb-shared.js?v=ea41238db9"></script>
     <script src="_/theme/yb-perform.js?v=d580929e05"></script>
     <script defer src="_/theme/yb-nd.js?v=35700e9e54"></script>
     <script src="_/theme/yb-together.js?v=2712a050d8"></script>
-    <script src="_/theme/yb-takes.js?v=504f44ee85"></script>
+    <script src="_/theme/yb-takes.js?v=e3289cf8c7"></script>
     <script src="_/theme/yb-card.js?v=b6d299bacd"></script>
+    <script src="_/theme/yb-flow.js?v=0c570086a1"></script>
+    <script src="_/theme/yb-video.js?v=5ebda7b2a3"></script>
+    <script src="_/theme/yb-voice.js?v=0d4a921bbd"></script>
 package_name: Yabanana
 runtime_options:
   client_version: '3'

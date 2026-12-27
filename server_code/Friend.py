@@ -83,7 +83,8 @@ def friend_list(song_id):
         return C.fail("Only the song's owner can send verses out.")
     if table() is None:
         return C.ok(ready=False, verses=[])
-    rows = sorted([v for v in table().search(song=r) if _live(v)], key=lambda v: C.iso(v["created"]) or "", reverse=True)
+    first = {"answered": 2, "open": 1}
+    rows = sorted([v for v in table().search(song=r) if _live(v)], key=lambda v: (first.get(v["status"], 0), C.iso(v["created"]) or ""), reverse=True)
     return C.ok(ready=True, verses=[_row(v) for v in rows], bars=bars(r["bars_per_line"]))
 
 
@@ -121,7 +122,9 @@ def _send(song_id, me, lines):
 
 def _own(verse_id, me):
     v = C.row_by_id(table(), verse_id) if table() is not None else None
-    return v if _live(v) and v["owner"] == me and v["song"]["owner"] == me else None
+    if v is None or not _live(v) or v["owner"] != me:
+        return None
+    return v if v["song"] is not None and v["song"]["owner"] == me else None
 
 
 @anvil.server.callable(require_user=True)
@@ -143,7 +146,9 @@ def _take(verse_id, me):
     v = C.row_by_id(table(), verse_id)
     if v is None or v["status"] != "answered":
         return None
-    r = app_tables.songs.get_by_id(v["song"].get_id())
+    r = v["song"]
+    if r is None:
+        return None
     secs = Merge.with_ids(r["sections"])
     if len(secs) >= S.SECS_MAX or sum(len(s["text"]) for s in secs) + len(v["reply"]) > S.SONG_MAX:
         return "full"

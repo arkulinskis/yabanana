@@ -135,8 +135,10 @@ def _checked(data, me, old=None):
     """The room's settings from what the browser sent (missing ones keep the old value)."""
     d = dict(old or {})
     d.update(data if isinstance(data, dict) else {})
-    scene = d.get("scene") if d.get("scene") in S.SCENES else "rap"
-    beat = d.get("beat") if d.get("beat") in S.BEATS else S.DEFAULT_BEAT[scene]
+    scene = str(d.get("scene") or "")
+    scene = scene if scene in S.SCENES else "rap"
+    beat = str(d.get("beat") or "")
+    beat = beat if beat in S.BEATS else S.DEFAULT_BEAT[scene]
     if beat in S.PAID_BEATS and not Lifetime.unlocked(me):
         beat = S.DEFAULT_BEAT[scene]
     ch = S._changes({"bpm": d.get("bpm") or S.BEATS[beat], "bars_per_line": d.get("bpl") or S.BARS_PER_LINE.get(beat, 1)})
