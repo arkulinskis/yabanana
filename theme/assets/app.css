@@ -1601,7 +1601,7 @@ a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { pad
 .yh-lang { margin: 0 0 12px; }
 .yb-help.only-rhymes > .ui-tabs { display: none; }
 .yb-help .yh-slang .yb-phrase small { color: var(--c-muted); }
-.bp-pack { margin: 26px 0 10px; font-size: 1.2rem; } .bp-pack small { font: 500 .9rem/1 var(--font-body); color: var(--c-muted); margin-left: 6px; }
+.bp-pack { margin: 0; padding: 26px 0 10px; font-size: 1.2rem; } .bp-pack small { font: 500 .9rem/1 var(--font-body); color: var(--c-muted); margin-left: 6px; }
 .bt-rights { max-width: 68ch; margin-top: 26px; } .bt-rights ul { padding-left: 20px; display: grid; gap: 6px; }
 
 .wr-page { padding-top: 28px; max-width: 980px; }
