@@ -7,7 +7,7 @@
   var esc = UI.esc;
 
   YB.perform = function (song) {
-    var P = YB.player, b = YB.beat(song.beat), bpm = song.bpm || b.bpm;
+    var P = YB.player, b = YB.beat(song.beat), bpm = song.bpm || b.bpm, full = bpm, speed = 1;
     var bpl = song.bars_per_line || b.lines || 1;
     var lines = [];
     (song.sections || []).forEach(function (s) {
@@ -28,6 +28,8 @@
       '<div class="yb-stage-ctl"><button class="ui-btn primary lg" data-play>' + UI.icon('play') + 'Play</button>' +
       '<span class="lbl">Bars per line</span><div class="ui-seg" data-bpl>' + [[0.5, '½'], [1, '1'], [2, '2']].map(function (o) {
         return '<button type="button" data-v="' + o[0] + '" class="' + (o[0] === bpl ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="lbl">Practice at</span><div class="ui-seg" data-speeds>' + [[1, 'Full'], [0.85, '85%'], [0.7, '70%'], [0.5, '50%']].map(function (o) {
+        return '<button type="button" data-speed="' + o[0] + '" class="' + (o[0] === 1 ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<span class="lbl">Tempo</span><span class="tempo"><button type="button" data-tempo="-4" aria-label="Slower">−</button><span data-bpm>' + bpm + '</span><button type="button" data-tempo="4" aria-label="Faster">+</button></span>' +
       '</div></div>';
     document.body.appendChild(wrap);
@@ -92,7 +94,10 @@
       var v = e.target.closest('[data-bpl] [data-v]');
       if (v) { bpl = +v.getAttribute('data-v'); wrap.querySelectorAll('[data-bpl] button').forEach(function (x) { x.classList.toggle('on', x === v); }); if (P.playing && P.owner === 'perform') { P.stop(); play(); } return; }
       var t = e.target.closest('[data-tempo]');
-      if (t) { bpm = Math.max(50, Math.min(180, bpm + +t.getAttribute('data-tempo'))); wrap.querySelectorAll('[data-bpm]').forEach(function (x) { x.textContent = bpm; }); if (P.playing && P.owner === 'perform') P.setBpm(bpm); }
+      var sp = e.target.closest('[data-speed]');   // the beat is made live, so slower is only slower: the pitch stays
+      if (sp) { speed = +sp.getAttribute('data-speed'); wrap.querySelectorAll('[data-speed]').forEach(function (x) { x.classList.toggle('on', x === sp); }); }
+      if (t) full = Math.max(50, Math.min(180, full + +t.getAttribute('data-tempo')));
+      if (t || sp) { bpm = Math.round(full * speed); wrap.querySelectorAll('[data-bpm]').forEach(function (x) { x.textContent = bpm; }); if (P.playing && P.owner === 'perform') P.setBpm(bpm); }
     });
     YB.words.load().catch(function () {});
     setTimeout(function () { playBtn.focus(); }, 30);

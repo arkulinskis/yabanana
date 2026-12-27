@@ -937,7 +937,7 @@ name: Yabanana
 native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
-    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/nd-stage.js?v=e8b78da2d2"></script>
     <script src="_/theme/legal-kit.js?v=93f79a2033"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/yabanana.json and run seo.py, not here) -->
     <link rel="canonical" href="https://yabanana.com/">
@@ -995,14 +995,14 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="gncbgnf" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=61947aa013">
-    <link rel="stylesheet" href="_/theme/app.css?v=056072ca2f">
+    <link rel="stylesheet" href="_/theme/app.css?v=08ab324d75">
     <script src="_/theme/app-kit.js?v=5b8ce27382"></script>
     <!-- the JavaScript engines: beat synth + player, rhyme dictionary + helper panel, lyrics drawing, Perform mode, lyric cards -->
     <script src="_/theme/yb-beats.js?v=71c15b68b1"></script>
     <script src="_/theme/yb-fr.js?v=1fcff480ee"></script>
-    <script src="_/theme/yb-words.js?v=da933dbf8d"></script>
+    <script src="_/theme/yb-words.js?v=8bea2dbf08"></script>
     <script src="_/theme/yb-shared.js?v=ea41238db9"></script>
-    <script src="_/theme/yb-perform.js?v=d580929e05"></script>
+    <script src="_/theme/yb-perform.js?v=c19596596a"></script>
     <script defer src="_/theme/yb-nd.js?v=35700e9e54"></script>
     <script src="_/theme/yb-together.js?v=2712a050d8"></script>
     <script src="_/theme/yb-takes.js?v=e3289cf8c7"></script>
@@ -1010,6 +1010,7 @@ native_deps:
     <script src="_/theme/yb-flow.js?v=0c570086a1"></script>
     <script src="_/theme/yb-video.js?v=5ebda7b2a3"></script>
     <script src="_/theme/yb-voice.js?v=0d4a921bbd"></script>
+    <script src="_/theme/yb-room.js?v=02d1fcf4f7"></script>
 package_name: Yabanana
 runtime_options:
   client_version: '3'

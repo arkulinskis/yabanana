@@ -2,7 +2,7 @@
   <anvil-block slot="content">
     <div class="ui-wrap">
       <div class="bt-intro">
-        <h1>Twelve beats, three traditions</h1>
+        <h1>Beats, and how to write to them</h1>
         <p class="muted bt-lead">Every beat here is built from a rule of song or poetry: a drum pattern from hip-hop, a chord progression from pop, a metrical foot from poetry. Each one tells you how many syllables fit a line. Tap ▶ to hear it, then write over it in the Studio.</p>
         <a class="ui-btn primary" href="#studio/new" anvil:name="write_link"><i class="ic ic-pen"></i>Write over a beat</a>
         <a class="ui-btn primary" href="#auth/signup" anvil:name="join_link"><i class="ic ic-pen"></i>Join to write over them</a>
@@ -18,6 +18,24 @@
       <section class="bt-scene">
         <div class="bt-scene-head"><span class="yb-scene sc-poetry">Poetry</span><h2>Poetry: meter as a beat</h2></div>
         <anvil-component type="RepeatingPanel" name="poetry_panel" prop:item_template="Yabanana.Items.BeatCard" prop:role='["bt-grid"]'></anvil-component>
+      </section>
+      <section class="bt-scene" id="packs">
+        <div class="bt-scene-head"><h2>Packs by mood</h2></div>
+        <anvil-component type="Label" name="pack_note" prop:role='["wr-lead"]'></anvil-component>
+        <h3 class="bp-pack">After Hours <small>dreamy, nostalgic</small></h3>
+        <anvil-component type="RepeatingPanel" name="after_panel" prop:item_template="Yabanana.Items.BeatCard" prop:role='["bt-grid"]'></anvil-component>
+        <h3 class="bp-pack">Block Party <small>playful, hype</small></h3>
+        <anvil-component type="RepeatingPanel" name="block_panel" prop:item_template="Yabanana.Items.BeatCard" prop:role='["bt-grid"]'></anvil-component>
+        <h3 class="bp-pack">Thunder <small>dark, defiant</small></h3>
+        <anvil-component type="RepeatingPanel" name="thunder_panel" prop:item_template="Yabanana.Items.BeatCard" prop:role='["bt-grid"]'></anvil-component>
+        <div class="bt-rights">
+          <h3>What you may do with these beats</h3>
+          <ul>
+            <li>Every beat here was written in this app's own code. There are no samples in them.</li>
+            <li>You may perform, record, post and sell songs you make on them, and earn money with them. No credit needed.</li>
+            <li>Please don't sell or give away the bare beat, and don't register a beat as yours in a system like Content ID: other writers use the same ones.</li>
+          </ul>
+        </div>
       </section>
       <section class="bt-scene">
         <div class="bt-scene-head"><h2>Craft cheat sheet</h2></div>

@@ -1580,3 +1580,99 @@ a.anvil-role-btn > .anvil-link-text, .anvil-role-badge > .anvil-label-text { pad
 .ch-row { background: none; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--c-ink) 12%, transparent); border-radius: 0; box-shadow: none; margin: 0; padding: 18px 6px; }
 .ch-row.top1, .ch-row.top1:hover { background: none; }
 .ch-row.won { background: var(--c-brand-soft); border-radius: 14px; padding-inline: 14px; }
+
+/* ==== round 2 (Dec 2026): the Flow map (yf-), workshop rooms (wr-), verse for a friend (fr-, fv-), say it (sy-), lyric video (lv-) */
+.yf-ctl { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+.yf .lbl, .wr-opts .lbl, .tk-head .lbl, .lv-side .lbl { font: 700 .85rem/1.2 var(--font-body); color: var(--c-muted); }
+.yf .hint { color: var(--c-muted); font-size: .9rem; margin: 10px 0 0; }
+.yf-sum { font-weight: 600; margin: 12px 0; }
+.yf-rows { list-style: none; margin: 0; padding: 0; }
+.yf-row { padding: 12px 0; border-top: 2px solid color-mix(in srgb, var(--c-ink) 12%, transparent); }
+.yf-line { font: 600 1.12rem/1.9 var(--font-lyric); overflow-wrap: anywhere; }
+.yf-w sub { font: 700 .72rem/1 var(--font-body); color: var(--c-muted); margin-left: 2px; vertical-align: -.35em; }
+.yf-w.guess { text-decoration: underline dotted var(--c-warn); text-underline-offset: 4px; }
+.yf-w.guess sub { color: var(--c-warn); }
+.yf-bar { display: inline-block; width: 3px; height: 1.3em; background: var(--c-ink); vertical-align: -.25em; margin: 0 7px 0 3px; border-radius: 2px; }
+.yf-air { font: 700 .8rem/1 var(--font-body); color: var(--c-good); background: var(--c-good-soft); border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
+.yf-meter { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--c-ink) 12%, transparent); overflow: hidden; margin: 6px 0; }
+.yf-meter i { display: block; height: 100%; background: var(--c-good); }
+.yf-row.tight .yf-meter i { background: var(--c-warn); } .yf-row.over .yf-meter i { background: var(--c-bad); }
+.yf-say { margin: 0; font-size: .9rem; color: var(--c-muted); } .yf-say b { color: var(--c-ink); }
+.yh-lang { margin: 0 0 12px; }
+.yb-help.only-rhymes > .ui-tabs { display: none; }
+.yb-help .yh-slang .yb-phrase small { color: var(--c-muted); }
+.bp-pack { margin: 26px 0 10px; font-size: 1.2rem; } .bp-pack small { font: 500 .9rem/1 var(--font-body); color: var(--c-muted); margin-left: 6px; }
+.bt-rights { max-width: 68ch; margin-top: 26px; } .bt-rights ul { padding-left: 20px; display: grid; gap: 6px; }
+
+.wr-page { padding-top: 28px; max-width: 980px; }
+.wr-lead, .anvil-role-wr-lead { font-size: 1.12rem; color: var(--c-muted); max-width: 62ch; }
+.anvil-role-wr-theme { font: 500 1.2rem/1.5 var(--font-lyric); max-width: 62ch; overflow-wrap: anywhere; }
+.anvil-role-wr-theme .anvil-label-text { white-space: pre-line; }
+.wr-back { display: inline-flex; gap: 6px; align-items: center; color: var(--c-muted); font-weight: 600; }
+.wr-new, .wr-facts { margin-top: 34px; }
+.wr-form { display: grid; gap: 16px; }
+.wr-opts { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin: 4px 0; }
+.wr-opts .grp { display: grid; gap: 6px; justify-items: start; }
+.wr-leader { max-width: 340px; margin: 18px 0; }
+.wr-facts ul { padding-left: 20px; display: grid; gap: 10px; max-width: 70ch; }
+.wr-row { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 2px solid color-mix(in srgb, var(--c-ink) 12%, transparent); }
+.wr-row .grow, .wr-top .grow { flex: 1; min-width: 0; } .wr-row b { font-size: 1.15rem; }
+.wr-task { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.wr-edit { margin: 18px 0; display: grid; gap: 16px; }
+.wr-board { display: flex; gap: 20px 40px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 22px 0; padding: 26px 28px; background: var(--c-brand); color: var(--c-brand-ink); border-radius: var(--radius); }
+.wr-board p { margin: 0; font-size: 1.15rem; }
+.wr-letters { font: 800 clamp(2.6rem, 9vw, 5.6rem)/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; margin: 4px 0 12px; }
+.wr-board.late .wr-letters { font-size: clamp(1.6rem, 5vw, 2.6rem); }
+.wr-board .anvil-role-btn > button { background: var(--c-brand-ink); color: var(--c-brand); border-color: var(--c-brand-ink); box-shadow: none; }
+.wr-clock { font: 800 clamp(3.4rem, 13vw, 8rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.wr-clock.small { font-size: 1.9rem; }
+.wr-clock.small .soon { color: var(--c-accent-text); }
+.wr-go { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin: 6px 0 26px; }
+.anvil-role-wr-hint { color: var(--c-muted); flex: 1 1 260px; }
+.wr-people-h { display: flex; gap: 8px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; } .wr-people-h h2 { margin: 0; }
+.wr-person { padding: 14px 0; border-bottom: 2px solid color-mix(in srgb, var(--c-ink) 12%, transparent); }
+.wr-person-h { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; } .wr-person-h .grow { flex: 1; }
+.wr-person.here .sd-dot { background: var(--c-good); }
+.wr-person.off .anvil-role-wr-text { color: var(--c-muted); }
+.anvil-role-wr-held { color: var(--c-warn); font-weight: 600; font-size: .92rem; }
+.anvil-role-wr-text { font: 500 1.18rem/1.65 var(--font-lyric); overflow-wrap: anywhere; } .anvil-role-wr-text .anvil-label-text { white-space: pre-line; }
+.anvil-role-wr-verses > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 26px 40px; margin: 28px 0; }
+.wr-verse { break-inside: avoid; } .wr-verse.mine { border-left: 5px solid var(--c-brand); padding-left: 14px; }
+.anvil-role-wr-vname { font: 800 1.25rem/1.2 var(--font-display); }
+.wr-book { margin: 30px 0; display: grid; gap: 8px; justify-items: start; } .wr-book h2, .wr-book p { margin: 0; }
+.wr-set { margin: 34px 0; border-top: 2px solid var(--c-line); padding-top: 14px; }
+.wr-set > summary, .wr-help > summary { cursor: pointer; font: 700 1.1rem/1.3 var(--font-display); padding: 8px 0; }
+.wr-setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px 48px; margin: 12px 0 20px; }
+.wr-setgrid > div { display: grid; gap: 12px; align-content: start; } .wr-setgrid h3, .wr-setgrid p { margin: 0; }
+.wr-set .ui-row .grow { flex: 1; }
+
+.wr-guest { max-width: 920px; padding-top: 28px; }
+.wr-door { max-width: 480px; margin: 6vh auto; display: grid; gap: 16px; } .wr-door h1, .wr-door p { margin: 0; }
+.anvil-role-wr-codebox input { font: 800 1.7rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; min-height: 62px; text-align: center; }
+.anvil-role-wr-namebox input { font-family: var(--font-display); }
+.anvil-role-wr-keeps { font-size: .9rem; color: var(--c-muted); max-width: 66ch; }
+.wr-top { display: flex; gap: 14px; align-items: center; }
+.anvil-role-wr-title { font: 800 clamp(1.4rem, 4vw, 2rem)/1.15 var(--font-display); overflow-wrap: anywhere; }
+.wr-wait { padding: 10vh 0; text-align: center; } .anvil-role-wr-big { font: 800 clamp(1.8rem, 6vw, 3rem)/1.1 var(--font-display); }
+.wr-desk { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 36px; align-items: start; margin-top: 14px; }
+.wr-help .yb-help-body { max-height: 340px; }
+textarea.anvil-role-wr-page-text, .anvil-role-wr-page-text textarea { font: 500 1.3rem/1.6 var(--font-lyric); }
+.page-room .ui-nav, .page-room .ui-header-right, .page-room .ui-tabbar, .page-room .ui-footer-links > a, .page-room .ui-footer-org { display: none; }   /* a class: no way from here to the public Stage */
+.fv-lines { font: 600 1.3rem/1.6 var(--font-lyric); border-left: 5px solid var(--c-brand); padding-left: 14px; margin: 0 0 14px; overflow-wrap: anywhere; } .fv-lines p { margin: 0; }
+.fv-desk { margin-top: 22px; } .fv-name { max-width: 340px; margin: 18px 0 10px; } .fv-acts { margin-top: 16px; }
+@media (max-width: 760px) { .wr-desk { grid-template-columns: minmax(0, 1fr); } .wr-board { padding: 20px; } }
+
+.tg-friend { margin: 26px 0; } .tg-friend h3, .tg-friend p { margin: 0 0 8px; }
+.fr-row { padding: 12px 0; border-top: 1px solid var(--c-line); display: grid; gap: 6px; }
+.anvil-role-fr-list .anvil-role-fine-print .anvil-label-text { white-space: pre-line; }
+.tk-head { display: flex; gap: 8px 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 18px; } .tk-head h3 { margin: 0; } .tk-head .grp { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tk-redo { background: var(--c-brand-soft); border-radius: var(--radius-sm); padding: 14px 16px; margin: 14px 0; } .tk-redo p { margin: 4px 0 10px; }
+.sy-ways { display: grid; gap: 10px; margin: 14px 0; }
+.sy-way { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; cursor: pointer; } .sy-way b { display: block; } .sy-way input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--c-accent); }
+.anvil-role-sy-live { font: 600 1.5rem/1.3 var(--font-lyric); } .yb-say .tk-level { margin: 0 auto; }
+.lv-grid { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+.lv-screen canvas { display: block; width: 100%; height: auto; border-radius: 14px; } .lv-screen.wide { grid-column: 1 / -1; }
+.lv-side { display: grid; gap: 14px; } .lv-side .grp { display: grid; gap: 6px; justify-items: start; } .lv-screen.wide + .lv-side { grid-column: 1 / -1; }
+.lv-bar { height: 12px; border-radius: 6px; background: var(--c-surface-2); overflow: hidden; } .lv-bar em { display: block; height: 100%; width: 0; background: var(--c-good); }
+@media (max-width: 620px) { .lv-grid { grid-template-columns: minmax(0, 1fr); } .lv-screen:not(.wide) { max-width: 210px; } }
+.mo-list { display: grid; gap: 10px; justify-items: start; }

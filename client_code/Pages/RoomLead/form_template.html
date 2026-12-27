@@ -1,0 +1,99 @@
+<anvil-form layout="Yabanana.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap wr-page">
+      <div class="ui-empty" anvil:name="missing">
+        <i class="ic ic-lock"></i>
+        <h1 class="empty-h1">This room isn't here</h1>
+        <anvil-component type="Label" name="missing_text"></anvil-component>
+        <a class="ui-btn primary" href="#rooms"><i class="ic ic-users"></i>Your rooms</a>
+      </div>
+      <div anvil:name="body">
+        <a class="wr-back" href="#rooms"><i class="ic ic-back"></i>All rooms</a>
+        <anvil-component type="Label" name="title" prop:role='["sg-title"]'></anvil-component>
+        <anvil-component type="Label" name="theme" prop:role='["wr-theme"]'></anvil-component>
+        <div class="wr-task">
+          <anvil-component type="Yabanana.Components.BeatChip" name="chip" prop:owner="room"></anvil-component>
+          <anvil-component type="Label" name="task_label" prop:role='["fine-print"]'></anvil-component>
+          <anvil-component type="Button" name="edit_button" prop:text="Change the task" prop:role='["btn", "btn-sm", "btn-ghost", "ic-edit"]'></anvil-component>
+        </div>
+        <div class="wr-edit" anvil:name="edit_part">
+          <anvil-component type="Yabanana.Components.RoomForm" name="task"></anvil-component>
+          <div class="ui-row">
+            <anvil-component type="Button" name="keep_button" prop:text="Save the task" prop:role='["btn", "btn-primary"]'></anvil-component>
+            <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+          </div>
+        </div>
+
+        <div class="wr-board" anvil:name="board">
+          <div class="wr-code" anvil:name="code_part">
+            <p>Go to <b anvil:dom-node="where"></b> and type</p>
+            <div class="wr-letters" anvil:dom-node="code"></div>
+            <div class="ui-row">
+              <anvil-component type="Button" name="copy_button" prop:text="Copy the link" prop:role='["btn", "btn-sm", "ic-link"]'></anvil-component>
+              <anvil-component type="Button" name="door_button" prop:role='["btn", "btn-sm", "btn-ghost", "ic-lock"]'></anvil-component>
+            </div>
+          </div>
+          <div class="wr-time" anvil:name="time_part"><span class="wr-clock" anvil:dom-node="clock" role="timer" aria-label="Time left"></span></div>
+        </div>
+
+        <div class="wr-go">
+          <anvil-component type="Button" name="main_button" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+          <anvil-component type="Button" name="more_button" prop:text="Two more minutes" prop:role='["btn", "ic-clock"]'></anvil-component>
+          <anvil-component type="Label" name="hint" prop:role='["wr-hint"]'></anvil-component>
+        </div>
+
+        <section class="wr-show" anvil:name="show_part">
+          <anvil-component type="Yabanana.Components.Machine" name="machine" prop:owner="room" prop:hint="Everyone's verses, one after the other. Press play and read along."></anvil-component>
+          <anvil-component type="RepeatingPanel" name="verses_panel" prop:item_template="Yabanana.Items.RoomVerse" prop:role='["wr-verses"]'></anvil-component>
+          <div class="wr-book">
+            <h2>The booklet</h2>
+            <anvil-component type="CheckBox" name="names_box" prop:text="With names" prop:role='["small-check"]'></anvil-component>
+            <div class="ui-row">
+              <anvil-component type="Button" name="print_button" prop:text="Print it" prop:role='["btn", "ic-print"]'></anvil-component>
+              <anvil-component type="Button" name="save_button" prop:text="Download it" prop:role='["btn", "ic-download"]'></anvil-component>
+            </div>
+            <p class="fine">A page with the verses you show, in dark ink on white paper. It's saved on your device, so it stays when the room is erased.</p>
+          </div>
+        </section>
+
+        <section class="wr-people" anvil:name="people_part">
+          <div class="wr-people-h">
+            <h2><anvil-component type="Label" name="people_title" prop:role='["inline"]'></anvil-component></h2>
+            <anvil-component type="CheckBox" name="peek_box" prop:text="Let me read along (not on a projector)" prop:role='["small-check"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="people_none" prop:role='["fine-print"]' prop:text="Nobody is in yet. Names appear here as people join."></anvil-component>
+          <anvil-component type="RepeatingPanel" name="people_panel" prop:item_template="Yabanana.Items.RoomPerson" prop:role='["wr-plist"]'></anvil-component>
+        </section>
+
+        <details class="wr-set" anvil:dom-node="settings">
+          <summary>Teacher settings</summary>
+          <div class="wr-setgrid">
+            <div>
+              <h3>Word filter</h3>
+              <anvil-component type="CheckBox" name="filter_box" prop:text="Hold back verses with strong words until I have read them" prop:role='["small-check"]'></anvil-component>
+              <p class="fine">It looks for whole words, so "assassin" or "Scunthorpe" pass. It can't understand meaning: read the verses yourself before you show them.</p>
+              <label class="ui-field"><span>Also hold back <em>(words, with commas)</em></span><anvil-component type="TextBox" name="add_box" prop:placeholder="a nickname, a street, an inside joke"></anvil-component></label>
+              <label class="ui-field"><span>Always allow <em>(words, with commas)</em></span><anvil-component type="TextBox" name="off_box"></anvil-component></label>
+              <anvil-component type="Button" name="list_button" prop:text="Read the filter's list" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+              <anvil-component type="Label" name="list_label" prop:role='["fine-print"]' prop:visible="false"></anvil-component>
+            </div>
+            <div>
+              <h3>Names and keeping</h3>
+              <anvil-component type="CheckBox" name="shownames_box" prop:text="Show names with the verses at the end" prop:role='["small-check"]'></anvil-component>
+              <label class="ui-field"><span>Erase the room</span><anvil-component type="DropDown" name="days_box"></anvil-component></label>
+              <anvil-component type="Label" name="erase_label" prop:role='["fine-print"]'></anvil-component>
+              <label class="ui-field"><span>Your name in the room</span><anvil-component type="TextBox" name="leader_box"></anvil-component></label>
+              <p class="fine">Always on: no accounts for guests, no recordings, no messages between guests, nothing on the Stage, and no emails or phone numbers as names.</p>
+            </div>
+          </div>
+          <div class="ui-row">
+            <anvil-component type="Button" name="set_button" prop:text="Save the settings" prop:role='["btn", "btn-primary"]'></anvil-component>
+            <span class="grow"></span>
+            <anvil-component type="Button" name="close_button" prop:text="Close the room" prop:role='["btn", "btn-ghost"]'></anvil-component>
+            <anvil-component type="Button" name="delete_button" prop:text="Delete everything now" prop:role='["btn", "btn-ghost", "btn-danger", "ic-trash"]'></anvil-component>
+          </div>
+        </details>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

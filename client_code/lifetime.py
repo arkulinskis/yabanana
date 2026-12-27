@@ -74,6 +74,13 @@ def offer(feature=None):
     alert(LifetimeOffer(feature=feature), buttons=[], role="app-dialog")
 
 
+def leader_offer(reason=None):
+    """The Leader pack (bigger workshop rooms): the same dialog with the other price."""
+    from anvil import alert
+    from .Dialogs.LifetimeOffer import LifetimeOffer
+    alert(LifetimeOffer(feature=reason, product="leader"), buttons=[], role="app-dialog")
+
+
 def gate(feature=None, was_free=False):
     if unlocked(was_free):
         return True

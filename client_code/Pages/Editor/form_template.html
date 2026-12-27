@@ -19,7 +19,7 @@
           <anvil-component type="Button" name="record_button" prop:text="Record a take" prop:role='["btn", "ic-volume"]'></anvil-component>
           <anvil-component type="Button" name="perform_button" prop:text="Perform" prop:role='["btn", "ic-mic"]'></anvil-component>
           <anvil-component type="Button" name="publish_button" prop:text="Share to the stage" prop:role='["btn", "btn-primary", "ic-banana"]'></anvil-component>
-          <anvil-component type="Button" name="delete_button" prop:text="Delete song" prop:role='["btn", "btn-ghost", "btn-icon", "ic-trash"]'></anvil-component>
+          <anvil-component type="Button" name="more_button" prop:text="More for this song" prop:role='["btn", "btn-ghost", "btn-icon", "ic-more"]'></anvil-component>
         </div>
         <h1 class="yb-sr">Your song</h1>
         <anvil-component type="TextBox" name="title_box" prop:placeholder="Untitled" prop:role='["sd-title"]'></anvil-component>
@@ -81,6 +81,7 @@
               <anvil-component type="Button" name="add_hook" prop:text="Hook" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
               <anvil-component type="Button" name="add_bridge" prop:text="Bridge" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
               <anvil-component type="Button" name="add_stanza" prop:text="Stanza" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+              <anvil-component type="Button" name="say_button" prop:text="Say it" prop:role='["btn", "btn-sm", "ic-mic"]'></anvil-component>
             </div>
             <label class="ui-field sd-ask"><span>Ask your reviewers <em>(optional)</em></span>
               <anvil-component type="TextBox" name="ask_box" prop:placeholder="e.g. Does the hook land? Is the second verse too long?"></anvil-component>
@@ -92,6 +93,10 @@
                 <anvil-component type="RepeatingPanel" name="written_panel" prop:item_template="Yabanana.Items.LineRow" prop:role='["ln-list"]'></anvil-component>
               </details>
             </div>
+            <details class="sd-preview" anvil:dom-node="flow_box">
+              <summary>Flow map: bars and breath</summary>
+              <div class="sd-preview-in" anvil:dom-node="flow_map"></div>
+            </details>
             <details class="sd-preview" anvil:dom-node="preview_box">
               <summary>Rhyme map preview</summary>
               <div class="sd-preview-in"><anvil-component type="Yabanana.Components.Lyrics" name="preview"></anvil-component></div>

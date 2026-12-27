@@ -14,6 +14,8 @@ import json
 import anvil.js
 from anvil.js import window
 
+from . import lifetime
+
 SCENE_KEYS = ["rap", "poetry", "pop"]
 SCENES = {"rap": {"name": "Rap", "word": "Bars", "desc": "Flow, punchlines, multis"},
           "poetry": {"name": "Poetry", "word": "Lines", "desc": "Meter, images, the turn"},
@@ -39,7 +41,7 @@ def scene_name(scene):
 
 
 def beats():
-    """The 12 beats as dicts (key, name, scene, bpm, steps, per, target [min, max], lines, feel, meter, theory, tryLine,
+    """The beats (12, and the mood packs: `pack`) as dicts (key, name, scene, bpm, steps, per, target [min, max], lines, feel, meter, theory, tryLine,
     beatsPerBar, poetic ...), straight from the sound engine so the two never disagree."""
     if "beats" not in _cache:
         _cache["beats"] = json.loads(window.JSON.stringify(window.YB.BEATS))
@@ -51,6 +53,25 @@ def beat(key):
         if b["key"] == key:
             return b
     return beats()[0]
+
+
+def packs():
+    """The mood packs: [{key, name, mood, free}]."""
+    return json.loads(window.JSON.stringify(window.YB.PACKS))
+
+
+def pack(key):
+    return next((p for p in packs() if p["key"] == key), None)
+
+
+def pack_beats(key):
+    return [b for b in beats() if b.get("pack") == key]
+
+
+def pack_locked(b):
+    """A beat of a paid pack that this person hasn't unlocked (they may still listen). The server checks it too."""
+    p = pack(b["pack"]) if b.get("pack") else None
+    return bool(p and not p["free"]) and not lifetime.unlocked()
 
 
 def target_text(b):

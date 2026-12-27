@@ -12,7 +12,7 @@ from ...Items.SectionEditor import SectionEditor
 
 BPL = [(0.5, "bpl_half"), (1, "bpl_one"), (2, "bpl_two")]
 ASK_MAX = 140  # Songs.ASK_MAX on the server
-FIELDS = ("title", "scene", "mood", "beat", "bpm", "bars_per_line", "ask")
+FIELDS = ("title", "scene", "mood", "beat", "bpm", "bars_per_line", "ask", "lang")
 SYNC_MS = 3000       # with a co-writer: how often the desk asks for their words
 SYNC_SLOW_MS = 9000  # ... after five quiet minutes
 RETRY_MS = 8000      # a save that didn't get through is tried again
@@ -21,8 +21,8 @@ RETRY_MS = 8000      # a save that didn't get through is tried again
 class Editor(EditorTemplate):
     """#studio/<id>: the writer's desk. Title, scene, mood, beat (12, with preview), tempo, bars per line, the step
     lights, sections (Items/SectionEditor: kind + text + the flow strip), the helper panel (rhymes for the word at the
-    cursor, similes, metaphors, themes, sparks; a bottom sheet on phones), autosave, Play, Perform, Share to the
-    stage / Unpublish, Delete, "Ask your reviewers" (one question pinned on the song page). A draft started from the
+    cursor, similes, metaphors, themes, sparks; a bottom sheet on phones), the Flow map, Say it, autosave, Play, Perform, Share to the
+    stage / Unpublish, More (lyric video, delete), "Ask your reviewers" (one question pinned on the song page). A draft started from the
     Weekly Bar Challenge shows the challenge's rule above the sections with live checks (YB.challengeHtml), and the
     flow strip aims at the rule's syllable count. Unsaved changes are saved when you leave the page.
 
@@ -37,6 +37,7 @@ class Editor(EditorTemplate):
         self.song = {}
         self._dirty = self._saving = False
         self._save_t = self._preview_t = self._check_t = self._sync_t = self._machine_t = None
+        self._guests: dict = {}
         self._written = []  # the sections with who wrote each line (`by`), as the server last had them
         self._base, self._meta = [], {}  # the words and settings as the server last had them
         self._shown = self._retrying = False
@@ -58,6 +59,7 @@ class Editor(EditorTemplate):
         self.dom_nodes["bpm"].addEventListener("input", anvil.js.report_exceptions(self._bpm_input))
         self.dom_nodes["written_box"].addEventListener("toggle", anvil.js.report_exceptions(self._draw_written))
         self.dom_nodes["preview_box"].addEventListener("toggle", anvil.js.report_exceptions(self._preview_toggle))
+        self.dom_nodes["flow_box"].addEventListener("toggle", anvil.js.report_exceptions(self._flow_toggle))
         self.sections_panel.add_event_handler("x-sec", self._section_event)
         r = anvil.server.call("get_draft", self.song_id)
         if not r.get("ok"):
@@ -66,6 +68,8 @@ class Editor(EditorTemplate):
             return
         self.desk.visible, self.missing.visible = True, False
         self.song = r["song"]
+        self._flow_api = None
+        self._set_language()
         self._written = self.song.get("sections") or []
         self.song["sections"] = [self._sec(x) for x in self.song.get("sections") or []] or [
             {"id": "s0", "kind": "Verse", "text": ""}]
@@ -84,6 +88,7 @@ class Editor(EditorTemplate):
         self.chal = dict(self.song.get("challenge") or {})
         self._draw_challenge()
         self.helper.scene = self.song["scene"]
+        self.helper.redraw()
         self._base = [dict(x) for x in self.song["sections"]]
         self._meta = {k: self.song.get(k) for k in FIELDS}
         self.machine_part.visible = bool(state.store_get("machineOpen", window.innerWidth >= 720))  # phones: words first
@@ -91,6 +96,8 @@ class Editor(EditorTemplate):
         self._put_back()
         if state.store_get("previewOpen"):
             self.dom_nodes["preview_box"].setAttribute("open", "")
+        if state.store_get("flowOpen"):
+            self.dom_nodes["flow_box"].setAttribute("open", "")
         self._draw_status()
         self._draw_together()
         self._draw_ctl()
@@ -112,6 +119,39 @@ class Editor(EditorTemplate):
                 return i
         return -1
 
+    # ---------------------------------------------------------------- the song's language (rhymes, syllables, the flow map)
+    def _set_language(self):
+        """What the writer chose in the helper, else what the words look like."""
+        window.YB.words.setLang(window.YB.words.langOf(self.song.get("lang") or "", "\n".join(yb.song_lines(self.song.get("sections")))))
+        window.YB.flow.french(self.song["scene"])
+
+    @handle("helper", "lang")
+    def helper_lang(self, value, **event_args):
+        self.song["lang"] = value
+        self._recount()
+        self._mark_dirty()
+
+    def _recount(self):
+        window.YB.flow.french(self.song["scene"])
+        for ed in self._editors():
+            ed.set_beat(self.song["beat"], self.song.get("bars_per_line") or 1)
+        self.machine.recount()
+        self._draw_preview()
+        self._draw_machine()
+
+    # ---- the Flow map: syllables per bar and where there is room to breathe (theme/assets/yb-flow.js)
+    def _flow_toggle(self, event):
+        state.store_set("flowOpen", bool(getattr(self.dom_nodes["flow_box"], "open")))
+        self._draw_flow()
+
+    def _draw_flow(self):
+        if not getattr(self.dom_nodes["flow_box"], "open"):
+            return
+        if self._flow_api is None:
+            self._flow_api = window.YB.flow.mount(self.dom_nodes["flow_map"], yb.to_js({}))
+        s = self.song
+        self._flow_api.set(yb.to_js({"lines": yb.song_lines(s["sections"]), "beat": s["beat"], "bpm": s["bpm"], "bpl": s.get("bars_per_line") or 1}))
+
     # ---------------------------------------------------------------- drawing
     def _words_loaded(self, error):
         if not error:
@@ -128,6 +168,7 @@ class Editor(EditorTemplate):
             s = self.song
             self.machine.draw(s["sections"], s["scene"], s["beat"], s["bpm"], s.get("bars_per_line") or 1, self._target())
             self.machine.focus_line(self._line)
+        self._draw_flow()
 
     def _machine_soon(self, ms=350):
         if self._machine_t is not None:
@@ -189,7 +230,7 @@ class Editor(EditorTemplate):
         pub = self.song.get("status") == "published"
         self.on_stage.visible, self.draft_badge.visible = pub, not pub
         state.set_attr(self.on_stage, "href", router.href("song", self.song_id))
-        self.publish_button.visible = self.delete_button.visible = self._owner()
+        self.publish_button.visible = self._owner()
         self.publish_button.text = "Unpublish" if pub else "Share to the stage"
         self.publish_button.role = ["btn", "ic-lock"] if pub else ["btn", "btn-primary", "ic-banana"]
 
@@ -302,6 +343,8 @@ class Editor(EditorTemplate):
             return False
         self._retrying = False
         self._catch_up(r["desk"], sent)
+        if r.get("beat_locked"):
+            state.toast("Your words are saved. The beat %s comes with lifetime access, so the song keeps the beat it had." % yb.beat(sent.get("beat") or "")["name"])
         if r.get("clashes"):
             state.toast("You both changed the same line, so both versions are in the song. Keep the one you like.")
         if self._dirty:
@@ -356,6 +399,8 @@ class Editor(EditorTemplate):
         self.ask_box.text = s.get("ask") or ""
         self._draw_ask()
         self.helper.scene = s["scene"]
+        self._set_language()
+        self.helper.redraw()
         self._draw_ctl()
         for ed in self._editors():
             ed.set_beat(s["beat"], s.get("bars_per_line") or 1)
@@ -416,6 +461,10 @@ class Editor(EditorTemplate):
         others = [p for p in t.get("people") or [] if not p.get("me")]
         self.together_button.text = "Write together" if not others else "Writing with %s" % (
             others[0]["name"].split(" ")[0] if len(others) == 1 else "%d others" % len(others))
+        waiting = self.song.get("friend") or 0
+        if waiting:
+            self.together_button.text = "A friend wrote back" if waiting == 1 else "%d friends wrote back" % waiting
+        self.together_button.role = ["btn", "ic-users"] + (["btn-primary"] if waiting else [])
         here = [p for p in others if p.get("here")]
         self.here_part.visible = bool(others)
         if others:
@@ -433,11 +482,15 @@ class Editor(EditorTemplate):
         people = (self.song.get("together") or {}).get("people") or []
         ids = {i for x in self._written for b in x.get("by") or [] for i in b.split("+")}
         self.written_part.visible = bool(people) and bool(len(people) > 1 or ids - {"", next((p["id"] for p in people if p["owner"]), "")})
+        for i in ids:
+            if i.startswith("guest:"):  # lines from "Verse for a friend"
+                self._guests[i] = i[6:] + " (a friend)" if i[6:] else "A friend"
         if not self.written_part.visible or not getattr(self.dom_nodes["written_box"], "open"):
             return
         owner = next((p["id"] for p in people if p["owner"]), "")
         names = {p["id"]: "You" if p.get("me") else p["name"] for p in people}
         names["src"] = "The original song"
+        names.update(self._guests)
         colour = {p["id"]: 1 + i % 4 for i, p in enumerate(people)}
         rows, last = [], None
         for x in self._written:
@@ -502,13 +555,22 @@ class Editor(EditorTemplate):
     @handle("together_button", "click")
     def together_button_click(self, **event_args):
         from ...Dialogs.Together import Together
-        self._dlg = Together(self.song_id, self.song.get("together") or {}, self._together_changed)
+        if self._owner():
+            self.save(quiet=True)  # a friend can only be sent lines that are saved
+        self._dlg = Together(self.song_id, self.song.get("together") or {}, self._together_changed, yb.song_lines(self.song["sections"]), self._friend_lines)
         left = alert(self._dlg, buttons=[], large=True, role="app-dialog")
         self._dlg = None
         if left == "left":
             self._gone, self._dirty = True, False
             self._drop_copy()
             router.go("studio")
+
+    def _friend_lines(self, desk, waiting):
+        """A friend's lines went into the song (Dialogs/Together)."""
+        self.song["friend"] = waiting
+        self._catch_up(desk)
+        self._draw_together()
+        self._recount()
 
     def _together_changed(self, info):
         self.song["together"] = info
@@ -535,7 +597,41 @@ class Editor(EditorTemplate):
             return
         yb.stop_beat()
         from ...Dialogs.Takes import Takes
-        alert(Takes(dict(self.song)), buttons=[], large=True, role="app-dialog")
+        r = alert(Takes(dict(self.song)), buttons=[], large=True, role="app-dialog")
+        if r:
+            self._video(r["video"])
+
+    def _video(self, take=None):
+        if not yb.song_lines(self.song["sections"]):
+            state.toast("Write a line first, then make a video of it.")
+            return
+        yb.stop_beat()
+        from ...Dialogs.LyricVideo import LyricVideo
+        me = state.me() or {}
+        alert(LyricVideo(dict(self.song), me.get("name") if me.get("named") else "", take), buttons=[], large=True, role="app-dialog")
+
+    # ---------------------------------------------------------------- say it
+    @handle("say_button", "click")
+    def say_button_click(self, **event_args):
+        from ...Dialogs.SayIt import SayIt
+        r = alert(SayIt(dict(self.song), str(window.YB.words.lang)), buttons=[], large=True, role="app-dialog")
+        if not r:
+            return
+        secs = self.song["sections"]
+        if len(secs) == 1 and not secs[0]["text"].strip():
+            secs[0]["text"] = r["text"]
+        else:
+            secs.append({"id": self._new_id(), "kind": "Stanza" if self.song["scene"] == "poetry" else "Verse", "text": r["text"]})
+        if r["lang"] != self.song.get("lang") and r["lang"] != str(window.YB.words.lang):
+            self.song["lang"] = r["lang"]
+            self._set_language()
+            self.helper.redraw()
+        self._draw_sections()
+        self._mark_dirty()
+        eds = self._editors()
+        if eds:
+            self._last = eds[-1]
+        state.toast("In the song. Fix what we misheard.", "ok")
 
     def _before_unload(self, event):
         if self._dirty or self._saving:
@@ -784,8 +880,16 @@ class Editor(EditorTemplate):
         else:
             state.toast("Back to drafts. Only you can see it now.")
 
-    @handle("delete_button", "click")
-    def delete_button_click(self, **event_args):
+    @handle("more_button", "click")
+    def more_button_click(self, **event_args):
+        from ...Dialogs.SongMore import SongMore
+        what = alert(SongMore(self._owner()), buttons=[], role="app-dialog")
+        if what == "video":
+            self._video()
+        elif what == "delete":
+            self._delete()
+
+    def _delete(self):
         if confirm("It leaves the Stage and goes to the bin in your notebook. You can bring it back for 30 days.",
                    title='Delete "%s"?' % self.song["title"], buttons=[("Cancel", False), ("Delete", True)], role="app-dialog"):
             self.save()

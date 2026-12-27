@@ -2,11 +2,11 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import BeatsTemplate
-from ... import state, yb
+from ... import lifetime, state, yb
 
 
 class Beats(BeatsTemplate):
-    """#beats, #beats/<key>: the 12 beats with the song and poetry theory behind each (play, step grid, meter,
+    """#beats, #beats/<key>: the 12 beats and the mood packs with the song and poetry theory behind each (play, step grid, meter,
     syllables per line, an example line), plus a craft cheat sheet per scene. No server calls.
     #beats/<key> outlines that beat and scrolls to it."""
 
@@ -16,7 +16,11 @@ class Beats(BeatsTemplate):
         me = state.me()
         self.write_link.visible, self.join_link.visible = bool(me), not me
         for scene, panel in (("rap", self.rap_panel), ("pop", self.pop_panel), ("poetry", self.poetry_panel)):
-            panel.items = [dict(b, focus=b["key"] == self.focus) for b in yb.beats() if b["scene"] == scene]
+            panel.items = [dict(b, focus=b["key"] == self.focus) for b in yb.beats() if b["scene"] == scene and not b.get("pack")]
+        for pack, panel in (("after", self.after_panel), ("block", self.block_panel), ("thunder", self.thunder_panel)):
+            panel.items = [dict(b, focus=b["key"] == self.focus) for b in yb.pack_beats(pack)]
+        self.pack_note.text = ("After Hours is free. Block Party and Thunder come with lifetime access; you can listen to all of them here."
+                               if lifetime.gate_on() else "All three packs are free to use right now.")
 
     @handle("", "show")
     def form_show(self, **event_args):

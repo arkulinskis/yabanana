@@ -19,6 +19,18 @@
   </div>
   <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
 
+  <section class="tg-friend" anvil:name="friend_part">
+    <h3>Verse for a friend</h3>
+    <p class="muted">Send four bars. Your friend writes the next four from a link, without an account. Nothing goes into the song until you say so.</p>
+    <anvil-component type="RepeatingPanel" name="friend_panel" prop:item_template="Yabanana.Items.FriendRow" prop:role='["fr-list"]'></anvil-component>
+    <div anvil:name="pick_part">
+      <anvil-component type="Label" name="pick_label" prop:role='["fine-print"]'></anvil-component>
+      <anvil-component type="RepeatingPanel" name="pick_panel" prop:item_template="Yabanana.Items.PickLine" prop:role='["sc-lines"]'></anvil-component>
+    </div>
+    <anvil-component type="Button" name="friend_button" prop:text="Send bars to a friend" prop:role='["btn", "ic-share"]'></anvil-component>
+    <anvil-component type="Label" name="friend_msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  </section>
+
   <section class="tg-credits" anvil:name="credits_part">
     <h3>Who wrote what</h3>
     <anvil-component type="RepeatingPanel" name="credits_panel" prop:item_template="Yabanana.Items.CreditRow" prop:role='["tg-lines"]'></anvil-component>

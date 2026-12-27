@@ -20,6 +20,9 @@ PAGES = {
     "song": (None, "Song"),
     "studio": ("user", "Studio"),
     "join": ("user", "Write together"),
+    "rooms": ("user", "Workshop rooms"),
+    "room": (None, "Workshop room"),
+    "verse": (None, "Your turn"),
     "charts": (None, "Charts"),
     "challenge": (None, "Weekly challenge"),
     "bunch": ("user", "Your Bunch"),
@@ -59,6 +62,18 @@ def _form(name, args):
     if name == "join":
         from .Pages.Join import Join
         return Join
+    if name == "rooms":
+        if args:
+            from .Pages.RoomLead import RoomLead
+            return RoomLead
+        from .Pages.Rooms import Rooms
+        return Rooms
+    if name == "room":
+        from .Pages.Room import Room
+        return Room
+    if name == "verse":
+        from .Pages.Verse import Verse
+        return Verse
     if name == "charts":
         from .Pages.Charts import Charts
         return Charts
@@ -137,7 +152,11 @@ def show():
     _r["page"] = name
     set_title(PAGES[name][1])
     window.UI_READY = False
+    window.YB.words.setLang("en")  # pages with somebody's words set the language those are in
+    _r["turn"] = turn = _r.get("turn", 0) + 1
     page = _form(name, args)(args=args)
+    if turn != _r["turn"]:  # another address was opened while this page was asking the server: only the newest one shows
+        return
     anvil.open_form(page)
     shell = getattr(page, "layout", None)
     if shell is not None and hasattr(shell, "refresh"):

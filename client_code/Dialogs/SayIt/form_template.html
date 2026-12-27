@@ -1,0 +1,36 @@
+<div class="ui yb-say">
+  <h2 class="dlg-h">Say it, don't type it</h2>
+  <div anvil:name="setup_part">
+    <p class="muted">Freestyle for up to 90 seconds. Your words come back as lines you can fix before they go into the song.</p>
+    <div class="sy-ways" role="radiogroup" aria-label="How to turn speech into words">
+      <label class="sy-way"><input type="radio" name="sayway" value="device" anvil:dom-node="way_device"><span><b>On this device</b> The sound never leaves your computer. The first time, your browser downloads a speech model (about 80 MB) from Hugging Face, with its program from jsDelivr. Writing it down takes a moment.</span></label>
+      <label class="sy-way" anvil:name="browser_row"><input type="radio" name="sayway" value="browser" anvil:dom-node="way_browser"><span><b>With the browser's speech recognition</b> Quick, no download. But Chrome, Edge and Safari may send the sound to Google, Microsoft or Apple to understand it.</span></label>
+    </div>
+    <anvil-component type="CheckBox" name="ok_box" prop:text="I'm fine with my browser sending the sound to its maker" prop:role='["small-check"]' prop:visible="false"></anvil-component>
+    <div class="wr-opts">
+      <div class="grp"><span class="lbl">I'll speak</span>
+        <div class="ui-seg" role="group" aria-label="The language you speak">
+          <button type="button" anvil:name="lang_en" data-v="en" anvil:on-dom:click="self.lang_click">English</button>
+          <button type="button" anvil:name="lang_fr" data-v="fr" anvil:on-dom:click="self.lang_click">French</button>
+        </div></div>
+      <anvil-component type="CheckBox" name="beat_box" prop:text="Play the beat (use headphones)" prop:role='["small-check"]'></anvil-component>
+    </div>
+    <p class="fine"><i class="ic ic-lock" aria-hidden="true"></i> Yabanana doesn't get the sound either way, and the recording is dropped as soon as the words are there.</p>
+  </div>
+  <div class="tk-screen" anvil:name="live_part">
+    <anvil-component type="Label" name="live_text" prop:role='["sy-live"]'></anvil-component>
+    <span class="tk-level" aria-hidden="true"><em anvil:dom-node="level"></em></span>
+  </div>
+  <div anvil:name="result_part">
+    <label class="ui-field"><span>What we heard <em>(change anything)</em></span>
+      <anvil-component type="TextArea" name="text_box" prop:height="220" prop:role='["wr-page-text"]'></anvil-component></label>
+  </div>
+  <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="again_button" prop:text="Say it again" prop:role='["btn", "ic-mic"]'></anvil-component>
+    <anvil-component type="Button" name="start_button" prop:text="Start" prop:role='["btn", "btn-primary", "ic-mic"]'></anvil-component>
+    <anvil-component type="Button" name="stop_button" prop:text="That's it" prop:role='["btn", "btn-primary", "ic-stop"]'></anvil-component>
+    <anvil-component type="Button" name="add_button" prop:text="Put it in the song" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+  </div>
+</div>

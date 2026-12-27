@@ -397,6 +397,7 @@
     }
     function draw() {
       el.querySelectorAll('[data-htab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-htab') === tab); });
+      el.classList.toggle('only-rhymes', !!opts.lockLang && fr());   // the similes and the rest are English
       placeholder();
       if (tab === 'rhymes') return drawRhymes();
       body.innerHTML = '<div class="ui-skel" style="min-height:120px"></div>';
@@ -440,7 +441,9 @@
   /* ---------------------------------------------------------------- hooks for the Python side (client_code/yb.py)
      A JS promise handed to Python is awaited on the spot, so Python asks for a callback instead. */
   YB.whenWords = function (cb) { W.load().then(function () { cb(null); }, function (e) { cb(String(e && e.message || e)); }); };
-  YB.mountHelper = function (el, scene, onInsert, onLang) { return YB.helper(el, { scene: scene || '', onInsert: function (t) { onInsert(t); }, onLang: function (l) { if (onLang) onLang(l); } }); };
+  YB.mountHelper = function (el, scene, onInsert, onLang, skip) {   // skip (a function) = a workshop room: no words the filter holds back, and the room's language
+    return YB.helper(el, { scene: scene || '', onInsert: function (t) { onInsert(t); }, onLang: function (l) { if (onLang) onLang(l); }, lockLang: !!skip, skip: skip || null });
+  };
 
   /* ---------------------------------------------------------------- line read-outs (redrawn on every keystroke)
      Moved here from the old studio and lab pages: they analyse each line with the dictionary, so they stay next to it.

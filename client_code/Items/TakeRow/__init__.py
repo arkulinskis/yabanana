@@ -16,7 +16,10 @@ class TakeRow(TakeRowTemplate):
         super().__init__(**properties)
         t = self.item
         self._ms, self._sure, self._playing = int(t.get("nudge") or 0), False, False
-        self.name.text = "Take %d" % t["n"]
+        redone = t.get("parent") is not None
+        self.name.text = "Take %d%s" % (t["n"], ", bar %d redone" % (t["bar"] + 1) if redone else "")
+        if t.get("fresh") and redone:  # just made: one press takes it back, the take it came from is still there
+            self._sure, self.del_button.text, self.del_button.role = True, "Undo", ["btn", "btn-sm", "ic-back"]
         self.meta.text = "%d:%02d · %d BPM · %s" % (int(t["secs"]) // 60, int(t["secs"]) % 60, t["bpm"], state.ago(t["when"]))
         self._draw()
 
@@ -36,7 +39,18 @@ class TakeRow(TakeRowTemplate):
         if self._playing:
             window.YB.takes.stopPlay()
         else:
-            window.YB.takes.play(self.item["id"], anvil.js.report_exceptions(self._played))
+            self._play()
+
+    def _play(self):
+        window.YB.takes.play(self.item["id"], anvil.js.report_exceptions(self._played), state.store_get("takeSpeed", 1))
+
+    @handle("redo_button", "click")
+    def redo_button_click(self, **event_args):
+        self.parent.raise_event("x-redo", take=dict(self.item))
+
+    @handle("video_button", "click")
+    def video_button_click(self, **event_args):
+        self.parent.raise_event("x-video", take=self.item["id"])
 
     def _played(self, what):
         what = str(what)
@@ -56,7 +70,7 @@ class TakeRow(TakeRowTemplate):
         if error:
             self._tell(error)
         else:  # hear the change at once
-            window.YB.takes.play(self.item["id"], anvil.js.report_exceptions(self._played))
+            self._play()
 
     @handle("early_button", "click")
     def early_button_click(self, **event_args):

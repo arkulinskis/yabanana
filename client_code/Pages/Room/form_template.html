@@ -1,0 +1,69 @@
+<anvil-form layout="Yabanana.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap wr-guest">
+      <div class="wr-door" anvil:name="code_part">
+        <h1>Got a code?</h1>
+        <p class="wr-lead">Type the code from the screen or the board. You don't need an account.</p>
+        <anvil-component type="TextBox" name="code_box" prop:placeholder="abcd efgh" prop:role='["wr-codebox"]'></anvil-component>
+        <anvil-component type="Label" name="code_msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+        <anvil-component type="Button" name="code_button" prop:text="Go in" prop:role='["btn", "btn-primary", "btn-lg", "ic-arrow"]'></anvil-component>
+      </div>
+
+      <div class="wr-door" anvil:name="name_part">
+        <anvil-component type="Label" name="door_title" prop:role='["sg-title"]'></anvil-component>
+        <anvil-component type="Label" name="door_who" prop:role='["wr-theme"]'></anvil-component>
+        <label class="ui-field"><span>A first name or a nickname</span><anvil-component type="TextBox" name="name_box" prop:role='["wr-codebox", "wr-namebox"]'></anvil-component></label>
+        <anvil-component type="Label" name="name_msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+        <anvil-component type="Button" name="name_button" prop:text="Come in" prop:role='["btn", "btn-primary", "btn-lg", "ic-arrow"]'></anvil-component>
+        <anvil-component type="Label" name="keeps" prop:role='["wr-keeps"]'></anvil-component>
+      </div>
+
+      <div anvil:name="gone_part">
+        <div class="ui-empty"><i class="ic ic-users"></i>
+          <h1 class="empty-h1"><anvil-component type="Label" name="gone_title" prop:role='["inline"]'></anvil-component></h1>
+          <anvil-component type="Label" name="gone_text"></anvil-component>
+          <a class="ui-btn" href="#room">Type another code</a></div>
+      </div>
+
+      <div anvil:name="room_part">
+        <div class="wr-top">
+          <div class="grow">
+            <anvil-component type="Label" name="title" prop:role='["wr-title"]'></anvil-component>
+            <anvil-component type="Label" name="who" prop:role='["fine-print"]'></anvil-component>
+          </div>
+          <span class="wr-clock small" anvil:name="clock_part"><span anvil:dom-node="clock" role="timer" aria-label="Time left"></span></span>
+          <anvil-component type="Button" name="leave_button" prop:text="Leave" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="theme" prop:role='["wr-theme"]'></anvil-component>
+        <div class="wr-task" anvil:name="task_part">
+          <anvil-component type="Yabanana.Components.BeatChip" name="chip" prop:owner="guest"></anvil-component>
+          <anvil-component type="Label" name="task_label" prop:role='["fine-print"]'></anvil-component>
+        </div>
+
+        <div class="wr-wait" anvil:name="wait_part" aria-live="polite">
+          <anvil-component type="Label" name="wait_text" prop:role='["wr-big"]'></anvil-component>
+          <anvil-component type="Label" name="wait_more" prop:role='["fine-print"]'></anvil-component>
+        </div>
+
+        <div class="wr-desk" anvil:name="write_part">
+          <div>
+            <anvil-component type="TextArea" name="text_box" prop:role='["wr-page-text"]' prop:height="260" prop:placeholder="First line…"></anvil-component>
+            <div class="sd-flow" anvil:dom-node="flow"></div>
+            <div class="ui-row">
+              <anvil-component type="Button" name="done_button" prop:text="I'm done" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+              <anvil-component type="Label" name="save_text" prop:role='["fine-print"]'></anvil-component>
+            </div>
+          </div>
+          <details class="wr-help" anvil:dom-node="help"><summary>Find a rhyme</summary>
+            <anvil-component type="Yabanana.Components.Helper" name="helper"></anvil-component></details>
+        </div>
+
+        <div anvil:name="show_part">
+          <anvil-component type="Yabanana.Components.Machine" name="machine" prop:owner="guest-show" prop:hint="Everyone's verses, one after the other."></anvil-component>
+          <anvil-component type="Label" name="show_note" prop:role='["msg-note"]'></anvil-component>
+          <anvil-component type="RepeatingPanel" name="verses_panel" prop:item_template="Yabanana.Items.RoomVerse" prop:role='["wr-verses"]'></anvil-component>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

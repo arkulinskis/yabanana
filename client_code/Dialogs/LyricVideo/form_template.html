@@ -1,0 +1,31 @@
+<div class="ui yb-video">
+  <h2 class="dlg-h">Make a lyric video</h2>
+  <div class="lv-grid">
+    <div class="lv-screen" anvil:name="screen"><canvas anvil:dom-node="canvas" width="540" height="960" role="img" aria-label="Preview of the video"></canvas></div>
+    <div class="lv-side">
+      <label class="ui-field"><span>Which part</span><anvil-component type="DropDown" name="part_box"></anvil-component></label>
+      <label class="ui-field" anvil:name="take_row"><span>Your voice</span><anvil-component type="DropDown" name="take_box"></anvil-component></label>
+      <div class="grp"><span class="lbl">Shape</span>
+        <div class="ui-seg" role="group" aria-label="Shape">
+          <button type="button" anvil:name="sz_tall" data-v="tall" anvil:on-dom:click="self.size_click">Upright</button>
+          <button type="button" anvil:name="sz_wide" data-v="wide" anvil:on-dom:click="self.size_click">Wide</button>
+        </div></div>
+      <div class="grp"><span class="lbl">Colours</span>
+        <div class="ui-seg" role="group" aria-label="Colours">
+          <button type="button" anvil:name="lk_night" data-v="night" anvil:on-dom:click="self.look_click">Night</button>
+          <button type="button" anvil:name="lk_cream" data-v="cream" anvil:on-dom:click="self.look_click">Banana</button>
+          <button type="button" anvil:name="lk_scene" data-v="scene" anvil:on-dom:click="self.look_click">Scene</button>
+        </div></div>
+      <anvil-component type="Label" name="facts" prop:role='["fine-print"]'></anvil-component>
+      <div class="lv-bar" anvil:name="bar" role="progressbar" aria-label="Making the video" aria-valuemin="0" aria-valuemax="100"><em anvil:dom-node="fill"></em></div>
+      <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+      <div class="ui-row">
+        <anvil-component type="Button" name="make_button" prop:text="Make the video" prop:role='["btn", "btn-primary", "ic-camera"]'></anvil-component>
+        <anvil-component type="Button" name="play_button" prop:text="Preview" prop:role='["btn", "ic-play"]'></anvil-component>
+        <anvil-component type="Button" name="stop_button" prop:text="Stop making it" prop:role='["btn", "ic-stop"]'></anvil-component>
+      </div>
+      <p class="fine">An MP4 for Reels, TikTok, Shorts or YouTube, made on your device. Nothing is uploaded. The words follow the beat; your voice sits where you recorded it.</p>
+    </div>
+  </div>
+  <div class="ui-row end"><anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+</div>

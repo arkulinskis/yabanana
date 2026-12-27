@@ -1,0 +1,30 @@
+---
+custom_component: true
+toolbox_item:
+  title: Workshop task
+  group: Yabanana
+help_text: |
+  The task of a workshop room: name, theme, scene, beat, lines, minutes and language. show(room) fills it, data() reads it.
+---
+<div class="wr-form">
+  <label class="ui-field"><span>Name of the workshop</span>
+    <anvil-component type="TextBox" name="title_box" prop:placeholder="Tuesday writing club"></anvil-component></label>
+  <label class="ui-field"><span>What should everyone write about? <em>(a theme, a first line, a rule)</em></span>
+    <anvil-component type="TextArea" name="theme_box" prop:height="84" prop:placeholder="The sound of your street at six in the morning. No word 'quiet'."></anvil-component></label>
+  <div class="wr-opts">
+    <div class="grp"><span class="lbl">Scene</span>
+      <div class="ui-seg" role="group" aria-label="Scene">
+        <button type="button" anvil:name="sc_rap" data-v="rap" anvil:on-dom:click="self.scene_click">Rap</button>
+        <button type="button" anvil:name="sc_poetry" data-v="poetry" anvil:on-dom:click="self.scene_click">Poetry</button>
+        <button type="button" anvil:name="sc_pop" data-v="pop" anvil:on-dom:click="self.scene_click">Pop</button>
+      </div></div>
+    <div class="grp"><span class="lbl">Beat</span><anvil-component type="Button" name="beat_button" prop:role='["btn", "btn-sm", "ic-wave"]'></anvil-component></div>
+    <div class="grp"><span class="lbl">Each person writes</span><anvil-component type="DropDown" name="lines_box" prop:role='["sd-select"]'></anvil-component></div>
+    <div class="grp"><span class="lbl">Time</span><anvil-component type="DropDown" name="minutes_box" prop:role='["sd-select"]'></anvil-component></div>
+    <div class="grp"><span class="lbl">Rhymes and word filter</span>
+      <div class="ui-seg" role="group" aria-label="Language of the rhymes and the word filter">
+        <button type="button" anvil:name="lang_en" data-v="en" anvil:on-dom:click="self.lang_click">English</button>
+        <button type="button" anvil:name="lang_fr" data-v="fr" anvil:on-dom:click="self.lang_click">French</button>
+      </div></div>
+  </div>
+</div>

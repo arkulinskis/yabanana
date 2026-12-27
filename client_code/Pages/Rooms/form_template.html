@@ -1,0 +1,33 @@
+<anvil-form layout="Yabanana.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap wr-page">
+      <h1>Workshop rooms</h1>
+      <p class="wr-lead">Everyone writes on their own device to the same beat, and at the end you show all the verses together. People join with a code: no account, no email, just a first name.</p>
+      <anvil-component type="Label" name="not_ready" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+      <section anvil:name="list_part">
+        <anvil-component type="RepeatingPanel" name="rooms_panel" prop:item_template="Yabanana.Items.RoomRow" prop:role='["wr-list"]'></anvil-component>
+      </section>
+      <section class="wr-new" anvil:name="new_part">
+        <h2>Open a room</h2>
+        <anvil-component type="Yabanana.Components.RoomForm" name="task"></anvil-component>
+        <label class="ui-field wr-leader"><span>Your name, as people in the room see it</span>
+          <anvil-component type="TextBox" name="leader_box" prop:placeholder="Ms. Roy"></anvil-component></label>
+        <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+        <div class="ui-row">
+          <anvil-component type="Button" name="open_button" prop:text="Open the room" prop:role='["btn", "btn-primary", "btn-lg", "ic-users"]'></anvil-component>
+          <anvil-component type="Label" name="limit_label" prop:role='["fine-print"]'></anvil-component>
+          <anvil-component type="Button" name="pack_button" prop:text="Bigger group?" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+        </div>
+      </section>
+      <section class="wr-facts">
+        <h2>For classes and youth groups</h2>
+        <ul>
+          <li>A room is private. Nothing from it goes on the Stage, and people in it can't write to each other or see each other's verses before you show them.</li>
+          <li>A word filter in English and French holds a verse back until you have read it. You can see its list and change it.</li>
+          <li>The room keeps first names and verses, nothing else. No recordings are sent. Seven days after you open it, it closes and is erased the next time anyone opens Yabanana. You can delete it yourself at any moment.</li>
+          <li>Teaching minors? Ask your school first which tools you may use and whether parents must agree. These settings help, but they don't answer that question for you.</li>
+        </ul>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

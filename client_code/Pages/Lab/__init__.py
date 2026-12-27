@@ -17,6 +17,8 @@ class Lab(LabTemplate):
         super().__init__(**properties)
         me = state.me()
         self._t = None
+        window.YB.words.setLang(state.store_get("labLang", "en"))
+        self.helper.redraw()
         self.helper.scene = (me or {}).get("scene") or ""
         if args:
             self.helper.show("rhymes", args[0])
@@ -59,6 +61,12 @@ class Lab(LabTemplate):
         self.scratch_box.text = s + text
         state.store_set("scratch", self.scratch_box.text)
         state.toast("Added to your scratchpad")
+
+    @handle("helper", "lang")
+    def helper_lang(self, value, **event_args):
+        state.store_set("labLang", value)
+        window.YB.flow.french("")
+        self._analyse()
 
     @handle("copy_button", "click")
     def copy_button_click(self, **event_args):

@@ -1,0 +1,37 @@
+<anvil-form layout="Yabanana.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap wr-guest fv-page">
+      <div class="ui-empty" anvil:name="closed_part">
+        <i class="ic ic-link"></i>
+        <h1 class="empty-h1"><anvil-component type="Label" name="closed_title" prop:role='["inline"]'></anvil-component></h1>
+        <anvil-component type="Label" name="closed_text"></anvil-component>
+        <div class="ui-row fv-acts">
+          <anvil-component type="Link" name="song_link" prop:text="Read the song" prop:role='["btn", "btn-primary"]'></anvil-component>
+          <a class="ui-btn" href="#home">Listen on the Stage</a>
+        </div>
+      </div>
+      <div anvil:name="write_part">
+        <anvil-component type="Label" name="title" prop:role='["sg-title"]'></anvil-component>
+        <anvil-component type="Label" name="lead" prop:role='["wr-lead"]'></anvil-component>
+        <anvil-component type="Yabanana.Components.Machine" name="machine" prop:owner="friend"></anvil-component>
+        <div class="wr-desk fv-desk">
+          <div>
+            <div class="fv-lines" anvil:dom-node="lines" aria-label="Their lines"></div>
+            <anvil-component type="TextArea" name="text_box" prop:role='["wr-page-text"]' prop:height="180" prop:placeholder="Your first line…"></anvil-component>
+            <div class="sd-flow" anvil:dom-node="flow"></div>
+          </div>
+          <details class="wr-help" anvil:dom-node="help"><summary>Find a rhyme</summary>
+            <anvil-component type="Yabanana.Components.Helper" name="helper"></anvil-component></details>
+        </div>
+        <label class="ui-field fv-name"><span>Your first name or pen name</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+        <anvil-component type="CheckBox" name="show_box" prop:text="Put this name on the song if they use my lines" prop:role='["small-check"]'></anvil-component>
+        <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+        <div class="ui-row fv-acts">
+          <anvil-component type="Button" name="send_button" prop:text="Send my lines" prop:role='["btn", "btn-primary", "btn-lg", "ic-arrow"]'></anvil-component>
+          <anvil-component type="Label" name="until" prop:role='["fine-print"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="keeps" prop:role='["wr-keeps"]'></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

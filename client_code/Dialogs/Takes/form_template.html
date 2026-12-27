@@ -9,7 +9,24 @@
   </div>
   <anvil-component type="Label" name="msg" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
   <p class="fine"><i class="ic ic-lock" aria-hidden="true"></i> Takes stay in this browser on this device. Yabanana never receives them, so save the ones you want to keep: clearing your browser's data removes them.</p>
-  <h3 anvil:name="takes_head">Your takes</h3>
+  <div class="tk-redo" anvil:name="redo_part">
+    <anvil-component type="Label" name="redo_title" prop:role='["tg-name"]'></anvil-component>
+    <p class="fine">You hear the bar before, then sing only this one. The rest of the take stays as it is, and the old take is kept.</p>
+    <div class="ui-row">
+      <anvil-component type="DropDown" name="bar_box"></anvil-component>
+      <anvil-component type="Button" name="bar_button" prop:text="Record this bar" prop:role='["btn", "btn-primary", "ic-mic"]'></anvil-component>
+      <anvil-component type="Button" name="bar_cancel" prop:text="Not now" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    </div>
+  </div>
+  <div class="tk-head" anvil:name="takes_head"><h3>Your takes</h3>
+    <div class="grp"><span class="lbl">Listen at</span>
+      <div class="ui-seg" role="group" aria-label="Practice speed. The pitch stays the same">
+        <button type="button" anvil:name="sp_100" data-v="1" anvil:on-dom:click="self.speed_click">Full speed</button>
+        <button type="button" anvil:name="sp_85" data-v="0.85" anvil:on-dom:click="self.speed_click">85%</button>
+        <button type="button" anvil:name="sp_70" data-v="0.7" anvil:on-dom:click="self.speed_click">70%</button>
+        <button type="button" anvil:name="sp_50" data-v="0.5" anvil:on-dom:click="self.speed_click">50%</button>
+      </div></div>
+  </div>
   <anvil-component type="RepeatingPanel" name="takes_panel" prop:item_template="Yabanana.Items.TakeRow" prop:role='["tk-list"]'></anvil-component>
   <div class="ui-row end">
     <anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn"]'></anvil-component>

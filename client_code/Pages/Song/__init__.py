@@ -61,6 +61,8 @@ class Song(SongTemplate):
         self.boosted.visible = bool(s.get("boosts"))
         self.boosted_text.text = "Promoted ×%s" % s.get("boosts")
         self.title.text = s["title"]
+        window.YB.words.setLang(window.YB.words.langOf(s.get("lang") or "", "\n".join(yb.song_lines(s.get("sections")))))
+        window.YB.flow.french(s["scene"])
         state.heading(self.title, 1)
         a = s.get("author") or {}
         self.avatar.author = a

@@ -65,6 +65,10 @@ class Machine(MachineTemplate):
         elif self.dom_nodes["stage"].isConnected:  # the words arrived after the page was shown
             self._mount()
 
+    def recount(self):
+        """The language of the words changed: count the same lines again at the next draw()."""
+        self._data = None
+
     def focus_line(self, n):
         if self._m is not None:
             self._m.focus(n)
