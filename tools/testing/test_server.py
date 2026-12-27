@@ -633,6 +633,18 @@ ok(call("room_leave", tb))
 assert len(T.room_people.search()) == n - 1 and call("room_me", tb)["gone"]
 guest("n9")
 tz = ok(call("room_join", code, "Zoe"))["token"]
+# a shorter time on an older room: a day is left to print the booklet, and saving again never makes it longer
+as_user(ana)
+was = row["created"]
+row["created"] = now - dt.timedelta(days=3)
+row["delete_at"] = now + dt.timedelta(days=4)
+ok(call("room_set", rid, {}, {"days": 1}))
+left = row["delete_at"]
+assert dt.timedelta(hours=23) < left - now < dt.timedelta(hours=25), left
+ok(call("room_set", rid, {}, {"days": 1}))
+assert row["delete_at"] == left, "saved again: the same moment"
+row["created"] = was
+guest("n9")
 row["delete_at"] = now - dt.timedelta(seconds=5)
 assert call("room_me", tz)["gone"]
 as_user(ana)

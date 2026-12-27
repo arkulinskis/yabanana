@@ -259,7 +259,9 @@ def _set(room_id, me, data, opts):
         r["locked"] = bool(data["locked"])
     if opts:
         o = _checked_opts(opts, _opts(r))
-        r.update(opts=o, delete_at=C.aware(r["created"]) + dt.timedelta(days=o["days"]))
+        # a shorter time on an older room leaves a day to print the booklet, instead of erasing the verses at once
+        r.update(opts=o, delete_at=max(C.aware(r["created"]) + dt.timedelta(days=o["days"]),
+                                       min(C.aware(r["delete_at"]), C.now() + dt.timedelta(days=1))))
         for p in app_tables.room_people.search(room=r):  # the list changed: look at what is written once more
             _mark(p, p["text"] or "", o)
     return True
