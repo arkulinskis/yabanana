@@ -925,6 +925,12 @@ db_schema:
       client_hidden: false
       name: bio
       type: string
+    - admin_ui:
+        order: 16
+        width: 200
+      client_hidden: true
+      name: remembered_logins
+      type: simpleObject
     indexes: []
     server: full
     title: Users
